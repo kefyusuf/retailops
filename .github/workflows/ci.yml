@@ -150,6 +150,9 @@ jobs:
           docker compose exec -T api python -m retailops.rag.seed
           docker compose exec -T -e RETAILOPS_SEED_PASSWORD=change-me-local-seed-password api python -m retailops.infrastructure.seed
 
+      - name: Refresh apt indexes (Playwright deps)
+        run: sudo apt-get update
+
       - name: Install web dependencies and Playwright browser
         working-directory: apps/web
         run: |
