@@ -91,6 +91,20 @@ def test_cross_scope_retrieval_abstains(corpus) -> None:
     assert "POL-AUDIT" not in {c.document_id for c in audit.citations}
 
 
+def test_recall_at_5_baseline(corpus) -> None:
+    _, _, retrieval = corpus
+    labeled = [
+        ("transfer fifty units same region", IST_ANALYST, {"POL-TRANSFER"}),
+        ("inventory counting cycle counts", IST_ANALYST, {"POL-COUNT"}),
+        ("depo transferi", IST_ANALYST, {"POL-DEPO-TR"}),
+        ("sales decline twenty percent", IST_ANALYST, {"POL-SALES"}),
+        ("integer minor units kurus money", IST_ANALYST, {"POL-CURRENCY"}),
+    ]
+    report = measure_recall_at_5(retrieval, labeled, top_k=5)
+    assert report.measured_queries == len(labeled)
+    assert report.recall_at_5 >= 0.8, report.per_query
+
+
 def test_stale_revision_chunks_never_retrieved(corpus) -> None:
     _, ingestion, retrieval = corpus
     rev1 = b"# Transfer policy\n## Rules\nUnique stale phrase zqxwv never repeated.\n"
@@ -131,17 +145,3 @@ def test_missing_evidence_abstains(corpus) -> None:
     result = retrieval.search(IST_ANALYST, "nonexistenttopic zzqqxxyy", top_k=5)
     assert result.abstained is True
     assert result.abstain_reason
-
-
-def test_recall_at_5_baseline(corpus) -> None:
-    _, _, retrieval = corpus
-    labeled = [
-        ("transfer fifty units same region", IST_ANALYST, {"POL-TRANSFER"}),
-        ("inventory counting cycle counts", IST_ANALYST, {"POL-COUNT"}),
-        ("depo transferi", IST_ANALYST, {"POL-DEPO-TR"}),
-        ("sales decline twenty percent", IST_ANALYST, {"POL-SALES"}),
-        ("integer minor units kurus money", IST_ANALYST, {"POL-CURRENCY"}),
-    ]
-    report = measure_recall_at_5(retrieval, labeled, top_k=5)
-    assert report.measured_queries == len(labeled)
-    assert report.recall_at_5 >= 0.8, report.per_query

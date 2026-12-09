@@ -174,9 +174,11 @@
     "id": "M5.3",
     "title": "Measure reliability and live evaluation",
     "depends_on": "M5.2",
-    "status": "NOT_STARTED",
-    "evidence": [],
-    "owner_acceptance": null
+    "status": "VERIFIED",
+    "evidence": [
+      "planning/evidence-M5.3-2026-12-09.md"
+    ],
+    "owner_acceptance": "2026-12-09"
   },
   {
     "id": "M6.1",

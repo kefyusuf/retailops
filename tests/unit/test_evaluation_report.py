@@ -18,7 +18,9 @@ def test_evaluate_gates_pass_fail_blocked() -> None:
         "task_completion": _metric("task_completion", 9, 10),
         "recall_at_5": _metric("recall_at_5", 1, 2),
         "recovery": _metric("recovery", 0, 0),
-        "unauthorized_write_prevention": _metric("unauthorized_write_prevention", 10, 10),
+        "unauthorized_write_prevention": _metric(
+            "unauthorized_write_prevention", 10, 10
+        ),
     }
     gates = {g.name: g for g in evaluate_gates(metrics)}
     assert gates["task_completion"].status == "PASS"

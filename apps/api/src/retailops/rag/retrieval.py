@@ -167,12 +167,29 @@ class RetrievalService:
 
             def _matched_terms(row: Any) -> int:
                 tokens = set(re.findall(r"[^\W_]+", row[0].text.lower()))
-                return sum(1 for term in terms if term in tokens)
+
+                def _hits(term: str) -> bool:
+                    # Prefix relation covers inflection (transferi/transfer,
+                    # declines/decline) without a stemmer.
+                    return any(
+                        token == term
+                        or (len(term) >= 4 and token.startswith(term))
+                        or (len(token) >= 4 and term.startswith(token))
+                        for token in tokens
+                    )
+
+                return sum(1 for term in terms if _hits(term))
 
             fts_rows = sorted(
                 fts_candidates,
                 key=lambda r: (-_matched_terms(r), r[0].chunk_id),
             )[:CANDIDATE_LIMIT]
+
+            # Precision guard: chunks matching fewer than 2 query terms (when
+            # the query has at least 2) are tangential noise, not evidence.
+            _threshold = 2 if len(terms) >= 2 else 1
+            fts_rows = [r for r in fts_rows if _matched_terms(r) >= _threshold]
+            vector_rows = [r for r in vector_rows if _matched_terms(r) >= _threshold]
 
             if not fts_rows:
                 # Lexical grounding is required evidence in this design: vector
