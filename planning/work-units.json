@@ -84,9 +84,11 @@
     "id": "M2.3",
     "title": "Durable job dispatch and run events",
     "depends_on": "M2.2",
-    "status": "NOT_STARTED",
-    "evidence": [],
-    "owner_acceptance": null
+    "status": "VERIFIED",
+    "evidence": [
+      "planning/evidence-M2.3-2026-12-09.md"
+    ],
+    "owner_acceptance": "2026-12-09"
   },
   {
     "id": "M3.1",
