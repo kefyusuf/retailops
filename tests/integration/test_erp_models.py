@@ -47,7 +47,7 @@ def test_erp_schema_fixture_insert_and_constraints() -> None:
         with admin.begin() as conn:
             conn.execute(text(f"DROP SCHEMA IF EXISTS {SCHEMA} CASCADE"))
             conn.execute(text(f"CREATE SCHEMA {SCHEMA}"))
-        ErpBase.metadata.create_all(scoped)
+        ErpBase.metadata.create_all(scoped, checkfirst=False)
 
         with Session(scoped) as session:
             session.add_all(

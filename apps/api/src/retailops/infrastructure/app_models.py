@@ -8,16 +8,19 @@ additive migrations.
 from datetime import datetime
 from typing import Any
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     String,
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -147,3 +150,70 @@ class EvidenceRow(AppBase):
     observed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )
+
+
+class DocumentRow(AppBase):
+    """Policy document identity (immutable); revisions carry scope/status."""
+
+    __tablename__ = "documents"
+
+    document_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    policy_key: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
+    title: Mapped[str] = mapped_column(String(256), nullable=False)
+    language: Mapped[str] = mapped_column(String(16), nullable=False)
+
+
+class DocumentRevisionRow(AppBase):
+    __tablename__ = "document_revisions"
+    __table_args__ = (
+        Index(
+            "uq_one_active_revision_per_document",
+            "document_id",
+            unique=True,
+            postgresql_where=text("status = 'ACTIVE'"),
+        ),
+    )
+
+    document_id: Mapped[str] = mapped_column(
+        ForeignKey("documents.document_id"), primary_key=True
+    )
+    revision: Mapped[int] = mapped_column(Integer, primary_key=True)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="DRAFT")
+    content_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    parser_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    chunker_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    embedding_profile_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    regions: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    roles: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class ChunkRow(AppBase):
+    __tablename__ = "chunks"
+    __table_args__ = (
+        UniqueConstraint(
+            "document_id",
+            "revision",
+            "ordinal",
+            name="uq_chunk_revision_ordinal",
+        ),
+        ForeignKeyConstraint(
+            ["document_id", "revision"],
+            ["document_revisions.document_id", "document_revisions.revision"],
+            name="fk_chunks_revision",
+        ),
+    )
+
+    chunk_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    document_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    ordinal: Mapped[int] = mapped_column(Integer, nullable=False)
+    heading_path: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    anchor: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    content_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    token_estimate: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    embedding_profile_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    embedding: Mapped[list[float]] = mapped_column(Vector(), nullable=False)
