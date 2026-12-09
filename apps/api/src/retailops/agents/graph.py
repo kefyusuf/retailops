@@ -382,13 +382,62 @@ def build_graph(
             )
         except BudgetExceeded as exc:
             return _failed(state, "BUDGET_EXCEEDED", exc.detail)
-        findings = list(state.get("findings", [])) + [
-            {
-                "type": "policy_unavailable",
-                "detail": "policy retrieval is not available until M3.2",
-                "evidence_ids": [result.evidence_id],
-            }
-        ]
+        findings = list(state.get("findings", []))
+        if not result.ok or result.data is None:
+            findings.append(
+                {
+                    "type": "policy_unavailable",
+                    "detail": f"policy retrieval unavailable: {result.error_code}",
+                    "evidence_ids": [result.evidence_id],
+                }
+            )
+        elif result.data.get("abstained"):
+            findings.append(
+                {
+                    "type": "policy_abstention",
+                    "reason": result.data.get("abstain_reason") or "no_evidence",
+                    "evidence_ids": [result.evidence_id],
+                }
+            )
+        else:
+            citations = result.data.get("citations", [])
+            findings.append(
+                {
+                    "type": "policy_evidence",
+                    "citations": citations,
+                    "evidence_ids": [result.evidence_id],
+                }
+            )
+            if state.get("intent") == "transfer":
+                from retailops.policies.rules import (
+                    PolicyRuleConfig,
+                    evaluate_transfer_rules,
+                )
+
+                candidate = next(
+                    (f for f in findings if f.get("type") == "proposal_candidate"),
+                    None,
+                )
+                decision = evaluate_transfer_rules(
+                    suggested_quantity=(
+                        int(candidate["suggested_quantity"])
+                        if candidate is not None
+                        else None
+                    ),
+                    citations=citations,
+                    rules=PolicyRuleConfig(),
+                )
+                findings.append(
+                    {
+                        "type": "policy_decision",
+                        "decision": decision.decision,
+                        "abstained": decision.abstained,
+                        "reason_codes": list(decision.reason_codes),
+                        "rule_version": decision.rule_version,
+                        "citation_ids": [c.get("chunk_id") for c in citations],
+                        "evidence_ids": [result.evidence_id],
+                    }
+                )
         return {
             "step_index": state.get("step_index", 0) + 1,
             "findings": findings,
@@ -400,7 +449,13 @@ def build_graph(
         if state.get("status") == "FAILED":
             return {"outcome": "failed"}
         successful = any(
-            f.get("type") in {"inventory_risk", "sales_decline", "proposal_candidate"}
+            f.get("type")
+            in {
+                "inventory_risk",
+                "sales_decline",
+                "proposal_candidate",
+                "policy_evidence",
+            }
             for f in state.get("findings", [])
         )
         return {
