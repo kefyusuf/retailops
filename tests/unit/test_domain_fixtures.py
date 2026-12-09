@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-from retailops.domain.calculations import compare_sales, compute_coverage
-from retailops.domain.fixtures import load_fixtures, select_window
+from retailops.domain.calculations import compare_sales, compute_coverage, select_window
+from retailops.domain.fixtures import load_fixtures
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "fixtures" / "retail"
@@ -36,7 +36,9 @@ def test_golden_ist001_sku1042_decline_and_coverage() -> None:
     )
     assert comparison.declined is True
 
-    stock = next(i for i in data.inventory if i.store_id == "IST-001" and i.sku == "SKU-1042")
+    stock = next(
+        i for i in data.inventory if i.store_id == "IST-001" and i.sku == "SKU-1042"
+    )
     coverage = compute_coverage(stock.available_units, [r.units for r in current.rows])
     assert str(coverage.coverage_days) == "1/2"
 

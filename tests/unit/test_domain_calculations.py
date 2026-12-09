@@ -1,10 +1,9 @@
 """Deterministic retail calculations (PRD business rules, M1.1 RED)."""
 
-from datetime import date
+from datetime import UTC, date
 from fractions import Fraction
 
 import pytest
-
 from retailops.domain.calculations import (
     calculate_transfer,
     compare_sales,
@@ -13,7 +12,9 @@ from retailops.domain.calculations import (
 from retailops.domain.models import DailySales, InventorySnapshot, Store
 
 
-def sales(units: list[int], store: str = "IST-001", sku: str = "SKU-1042") -> list[DailySales]:
+def sales(
+    units: list[int], store: str = "IST-001", sku: str = "SKU-1042"
+) -> list[DailySales]:
     return [
         DailySales(
             store_id=store,
@@ -80,14 +81,14 @@ def _store(store_id: str, region: str) -> Store:
 
 
 def _inventory(store: str, units: int) -> InventorySnapshot:
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     return InventorySnapshot(
         store_id=store,
         sku="SKU-1042",
         available_units=units,
         inventory_version=1,
-        as_of=datetime(2026, 12, 7, 9, 0, tzinfo=timezone.utc),
+        as_of=datetime(2026, 12, 7, 9, 0, tzinfo=UTC),
     )
 
 
