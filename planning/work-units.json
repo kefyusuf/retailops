@@ -44,9 +44,11 @@
     "id": "M1.2",
     "title": "Mock ERP and scoped API",
     "depends_on": "M1.1",
-    "status": "NOT_STARTED",
-    "evidence": [],
-    "owner_acceptance": null
+    "status": "VERIFIED",
+    "evidence": [
+      "planning/evidence-M1.2-2026-12-09.md"
+    ],
+    "owner_acceptance": "2026-12-09"
   },
   {
     "id": "M1.3",

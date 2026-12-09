@@ -9,14 +9,13 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
-from sqlalchemy.orm import Session, sessionmaker
-
 from retailops.api.app import create_app
 from retailops.config import Settings
 from retailops.domain.fixtures import load_fixtures
 from retailops.infrastructure.app_models import AppBase
 from retailops.infrastructure.seed import seed_users
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import Session, sessionmaker
 
 pytestmark = pytest.mark.integration
 
@@ -40,8 +39,9 @@ def api():
     scoped = create_engine(url, connect_args={"options": f"-csearch_path={SCHEMA}"})
     AppBase.metadata.create_all(scoped)
     factory = sessionmaker(bind=scoped, expire_on_commit=False)
+    dataset = load_fixtures(ROOT / "fixtures" / "retail")
     with Session(scoped) as session:
-        seed_users(session, load_fixtures(ROOT / "fixtures" / "retail").users, PASSWORD)
+        seed_users(session, dataset.users, PASSWORD)
         session.commit()
 
     settings = Settings(
@@ -49,7 +49,14 @@ def api():
         auth_secret="test-auth-secret",
         database_url=url,
     )
-    client = TestClient(create_app(settings, session_factory=factory))
+    store_regions = {s.store_id: s.region for s in dataset.stores}
+    client = TestClient(
+        create_app(
+            settings,
+            session_factory=factory,
+            store_region_resolver=store_regions.get,
+        )
+    )
     yield client
     with admin.begin() as conn:
         conn.execute(text(f"DROP SCHEMA IF EXISTS {SCHEMA} CASCADE"))
@@ -58,7 +65,9 @@ def api():
 
 
 def _token(client: TestClient, user_id: str) -> str:
-    response = client.post("/auth/token", json={"user_id": user_id, "password": PASSWORD})
+    response = client.post(
+        "/auth/token", json={"user_id": user_id, "password": PASSWORD}
+    )
     assert response.status_code == 200, response.text
     return response.json()["access_token"]
 
@@ -75,12 +84,20 @@ def test_token_flow_and_wrong_password(api: TestClient) -> None:
 
 def test_unauthenticated_runs_rejected(api: TestClient) -> None:
     assert api.get("/runs").status_code == 401
-    assert api.post("/runs", json={"request_text": "hi", "client_idempotency_key": "k-12345678"}).status_code == 401
+    assert (
+        api.post(
+            "/runs", json={"request_text": "hi", "client_idempotency_key": "k-12345678"}
+        ).status_code
+        == 401
+    )
 
 
 def test_create_run_idempotent_and_conflicting_reuse(api: TestClient) -> None:
     token = _token(api, "analyst-ist")
-    body = {"request_text": "inventory risk IST-001 SKU-1042", "client_idempotency_key": "run-key-1"}
+    body = {
+        "request_text": "inventory risk IST-001 SKU-1042",
+        "client_idempotency_key": "run-key-1",
+    }
     first = api.post("/runs", headers=_auth(token), json=body)
     assert first.status_code == 202
     run_id = first.json()["run_id"]
@@ -97,7 +114,9 @@ def test_create_run_idempotent_and_conflicting_reuse(api: TestClient) -> None:
     assert conflict.status_code == 409
 
 
-def test_cross_scope_run_read_is_404_and_create_filter_forbidden(api: TestClient) -> None:
+def test_cross_scope_run_read_is_404_and_create_filter_forbidden(
+    api: TestClient,
+) -> None:
     analyst = _token(api, "analyst-ist")
     created = api.post(
         "/runs",

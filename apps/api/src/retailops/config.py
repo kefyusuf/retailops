@@ -26,3 +26,8 @@ class Settings(BaseSettings):
     # PostgreSQL URL (postgresql+psycopg://...). SecretStr so it is never rendered
     # into logs/reprs. Unset in unit contexts: /health/ready then reports 503.
     database_url: SecretStr | None = None
+    # Bearer-token HMAC secret (required whenever auth endpoints are used).
+    auth_secret: SecretStr | None = None
+    token_ttl_minutes: int = Field(default=60, ge=1, le=1440)
+    # Mock ERP base URL for server-side store/region resolution and tool reads.
+    mock_erp_url: str = "http://127.0.0.1:8010"

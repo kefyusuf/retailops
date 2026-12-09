@@ -17,6 +17,7 @@ services:
       # PostgreSQL 18+ images expect the mount at /var/lib/postgresql (data in a
       # versioned subdirectory), not directly at .../data.
       - pgdata:/var/lib/postgresql
+      - ./infra/docker/postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -53,6 +54,8 @@ services:
       RETAILOPS_PORT: "8000"
       RETAILOPS_LOG_LEVEL: INFO
       RETAILOPS_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-retailops}:${POSTGRES_PASSWORD:-change-me-local-demo-only}@postgres:5432/${POSTGRES_DB:-retailops}
+      RETAILOPS_AUTH_SECRET: ${RETAILOPS_AUTH_SECRET:-change-me-local-auth-secret}
+      RETAILOPS_MOCK_ERP_URL: http://mock-erp:8000
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -72,6 +75,32 @@ services:
         limits:
           memory: 512M
           cpus: "1.0"
+
+  mock-erp:
+    build:
+      context: .
+      dockerfile: apps/mock_erp/Dockerfile
+    environment:
+      MOCK_ERP_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-retailops}:${POSTGRES_PASSWORD:-change-me-local-demo-only}@postgres:5432/mock_erp
+    ports:
+      - "127.0.0.1:8010:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+          cpus: "0.5"
 
 volumes:
   pgdata:
