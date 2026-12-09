@@ -40,6 +40,7 @@ def repo_files(pattern: str) -> list[Path]:
     excluded = {
         ".venv",
         ".git",
+        "node_modules",
         "__pycache__",
         ".mypy_cache",
         ".ruff_cache",
