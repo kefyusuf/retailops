@@ -31,3 +31,10 @@ class Settings(BaseSettings):
     token_ttl_minutes: int = Field(default=60, ge=1, le=1440)
     # Mock ERP base URL for server-side store/region resolution and tool reads.
     mock_erp_url: str = "http://127.0.0.1:8010"
+    # LLM provider composition (fake is deterministic and keyless; openai is the
+    # measured reference adapter). Model names are deployment config, not code.
+    llm_provider: Literal["fake", "openai"] = "fake"
+    llm_model: str = "gpt-4.1-mini"
+    embedding_model: str = "text-embedding-3-small"
+    openai_api_key: SecretStr | None = None
+    openai_base_url: str | None = None

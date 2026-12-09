@@ -2,7 +2,6 @@
 
 import pytest
 from pydantic import BaseModel
-
 from retailops.providers.base import GenerationRequest
 from retailops.providers.fake import FakeProvider
 
