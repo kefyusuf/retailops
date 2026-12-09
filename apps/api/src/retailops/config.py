@@ -44,3 +44,4 @@ class Settings(BaseSettings):
     otel_exporter_endpoint: str | None = None
     otel_service_name: str = "retailops-ai"
     otel_console_exporter: bool = False
+    evaluations_report_dir: str = "evaluations/reports"

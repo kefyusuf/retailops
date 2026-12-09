@@ -4,12 +4,25 @@ import { createPinia } from "pinia";
 
 import RunsView from "./RunsView.vue";
 
-vi.mock("../api/client", () => ({
-  listRuns: vi.fn(async () => {
-    throw { status: 503, code: "DATABASE_NOT_CONFIGURED", detail: "database unavailable" };
-  }),
-  streamRunEvents: vi.fn(),
-}));
+vi.mock("../api/client", () => {
+  class ApiError extends Error {
+    status = 503;
+    code = "DATABASE_NOT_CONFIGURED";
+    detail = "";
+    constructor(status: number, code: string, detail: string) {
+      super(detail);
+      this.status = status;
+      this.code = code;
+      this.detail = detail;
+    }
+  }
+  return {
+    ApiError,
+    listRuns: vi.fn(async () => {
+      throw new ApiError(503, "DATABASE_NOT_CONFIGURED", "database unavailable");
+    }),
+  };
+});
 
 describe("RunsView", () => {
   it("shows API errors instead of a blank list", async () => {

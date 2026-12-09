@@ -24,20 +24,34 @@ const proposal = {
   expires_at: "2026-12-09T13:00:00Z",
 };
 
-vi.mock("../api/client", () => ({
-  listApprovals: vi.fn(async () => [proposal]),
-  decideApproval: vi.fn(async () => ({
-    proposal_id: "prop_1",
-    decision: "APPROVED",
-    payload_hash: "a".repeat(64),
-    approver_id: "manager-ist",
-    decided_at: "2026-12-09T12:30:00Z",
-    run_id: "run_1",
-    dispatch_generation: 2,
-  })),
-}));
+vi.mock("../api/client", () => {
+  class ApiError extends Error {
+    status = 409;
+    code = "CONFLICT";
+    detail = "";
+    constructor(status: number, code: string, detail: string) {
+      super(detail);
+      this.status = status;
+      this.code = code;
+      this.detail = detail;
+    }
+  }
+  return {
+    ApiError,
+    listApprovals: vi.fn(async () => [proposal]),
+    decideApproval: vi.fn(async () => ({
+      proposal_id: "prop_1",
+      decision: "APPROVED",
+      payload_hash: "a".repeat(64),
+      approver_id: "manager-ist",
+      decided_at: "2026-12-09T12:30:00Z",
+      run_id: "run_1",
+      dispatch_generation: 2,
+    })),
+  };
+});
 
-import { decideApproval } from "../api/client";
+import { ApiError, decideApproval } from "../api/client";
 
 function mountAs(role: string) {
   const pinia = createPinia();
@@ -67,11 +81,9 @@ describe("ApprovalsView", () => {
   });
 
   it("shows conflict errors from the API", async () => {
-    vi.mocked(decideApproval).mockRejectedValueOnce({
-      status: 409,
-      code: "CONFLICT",
-      detail: "proposal was already decided concurrently",
-    });
+    vi.mocked(decideApproval).mockRejectedValueOnce(
+      new ApiError(409, "CONFLICT", "proposal was already decided concurrently"),
+    );
     const wrapper = mountAs("manager");
     await flushPromises();
     const button = wrapper.findAll("button").find((b) => b.text() === "Approve");
