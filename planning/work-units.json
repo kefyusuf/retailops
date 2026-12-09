@@ -164,9 +164,11 @@
     "id": "M5.2",
     "title": "Evaluation harness and baseline",
     "depends_on": "M5.1",
-    "status": "NOT_STARTED",
-    "evidence": [],
-    "owner_acceptance": null
+    "status": "VERIFIED",
+    "evidence": [
+      "planning/evidence-M5.2-2026-12-09.md"
+    ],
+    "owner_acceptance": "2026-12-09"
   },
   {
     "id": "M5.3",

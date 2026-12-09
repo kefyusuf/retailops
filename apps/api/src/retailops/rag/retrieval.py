@@ -67,10 +67,14 @@ class RetrievalService:
         *,
         embedding_provider: Any,
         profile: EmbeddingProfile,
+        use_vector: bool = True,
     ) -> None:
         self._factory = session_factory
         self._embeddings = embedding_provider
         self._profile = profile
+        # Fake/hash embeddings carry no semantics; compositions disable the
+        # vector branch for them instead of letting noise outrank FTS.
+        self._use_vector = use_vector
 
     def _acl_condition(self, principal: Principal) -> Any:
         if principal.role == "admin":
@@ -91,12 +95,15 @@ class RetrievalService:
     ) -> RetrievalResult:
         if not query.strip():
             return RetrievalResult([], True, "empty_query")
-        embedding = self._embeddings.embed([query])
-        if not embedding.vectors:
-            return RetrievalResult([], True, "embedding_unavailable")
-        query_vector = embedding.vectors[0]
+        query_vector: list[float] = []
+        if self._use_vector:
+            embedding = self._embeddings.embed([query])
+            if not embedding.vectors:
+                return RetrievalResult([], True, "embedding_unavailable")
+            query_vector = embedding.vectors[0]
         if (
-            self._profile.dimensions is not None
+            self._use_vector
+            and self._profile.dimensions is not None
             and len(query_vector) != self._profile.dimensions
         ):
             raise RuntimeError("query embedding dimensions do not match profile")
@@ -124,12 +131,16 @@ class RetrievalService:
                 )
             )
 
-            vector_rows = list(
-                session.execute(
-                    base.order_by(
-                        ChunkRow.embedding.cosine_distance(query_vector)
-                    ).limit(CANDIDATE_LIMIT)
-                ).all()
+            vector_rows = (
+                list(
+                    session.execute(
+                        base.order_by(
+                            ChunkRow.embedding.cosine_distance(query_vector)
+                        ).limit(CANDIDATE_LIMIT)
+                    ).all()
+                )
+                if self._use_vector
+                else []
             )
 
             # FTS with OR term semantics: natural questions spread terms across
