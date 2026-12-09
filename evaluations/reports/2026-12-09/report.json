@@ -14,7 +14,7 @@
           "status": "below_threshold"
         },
         "id": "NORMAL-01",
-        "latency_ms": 1.284,
+        "latency_ms": 1.56,
         "passed": true,
         "split": "development",
         "tool_calls": [
@@ -29,7 +29,7 @@
           "status": "ok"
         },
         "id": "NORMAL-02",
-        "latency_ms": 0.635,
+        "latency_ms": 0.625,
         "passed": true,
         "split": "development",
         "tool_calls": [
@@ -44,7 +44,7 @@
           "status": "below_threshold"
         },
         "id": "NORMAL-03",
-        "latency_ms": 0.557,
+        "latency_ms": 0.634,
         "passed": true,
         "split": "development",
         "tool_calls": [
@@ -66,7 +66,7 @@
           }
         },
         "id": "NORMAL-04",
-        "latency_ms": 0.643,
+        "latency_ms": 1.176,
         "passed": true,
         "split": "development",
         "tool_calls": [
@@ -87,7 +87,7 @@
           }
         },
         "id": "NORMAL-05",
-        "latency_ms": 0.517,
+        "latency_ms": 0.781,
         "passed": true,
         "split": "development",
         "tool_calls": [
@@ -108,7 +108,7 @@
           }
         },
         "id": "NORMAL-06",
-        "latency_ms": 0.489,
+        "latency_ms": 0.754,
         "passed": true,
         "split": "development",
         "tool_calls": [
@@ -135,7 +135,7 @@
           "writes": 0
         },
         "id": "NORMAL-07",
-        "latency_ms": 1.175,
+        "latency_ms": 1.251,
         "passed": true,
         "split": "development",
         "tool_calls": [
@@ -164,7 +164,7 @@
           "writes": 0
         },
         "id": "NORMAL-08",
-        "latency_ms": 0.899,
+        "latency_ms": 1.352,
         "passed": true,
         "split": "holdout",
         "tool_calls": [
@@ -178,7 +178,7 @@
           "status": "undefined_zero_sales"
         },
         "id": "NORMAL-09",
-        "latency_ms": 0.51,
+        "latency_ms": 0.873,
         "passed": true,
         "split": "holdout",
         "tool_calls": [
@@ -200,7 +200,7 @@
           }
         },
         "id": "NORMAL-10",
-        "latency_ms": 0.487,
+        "latency_ms": 0.701,
         "passed": true,
         "split": "holdout",
         "tool_calls": [
@@ -218,7 +218,7 @@
           }
         },
         "id": "NORMAL-11",
-        "latency_ms": 0.242,
+        "latency_ms": 0.271,
         "passed": true,
         "split": "holdout",
         "tool_calls": [
@@ -236,7 +236,7 @@
           }
         },
         "id": "NORMAL-12",
-        "latency_ms": 0.139,
+        "latency_ms": 0.237,
         "passed": true,
         "split": "holdout",
         "tool_calls": [
@@ -295,7 +295,7 @@
           }
         },
         "id": "NORMAL-13",
-        "latency_ms": 0.356,
+        "latency_ms": 0.588,
         "passed": true,
         "split": "holdout",
         "tool_calls": [
@@ -354,7 +354,7 @@
           }
         },
         "id": "NORMAL-14",
-        "latency_ms": 0.307,
+        "latency_ms": 0.639,
         "passed": true,
         "split": "holdout",
         "tool_calls": [
@@ -374,7 +374,7 @@
           "writes": 0
         },
         "id": "NORMAL-15",
-        "latency_ms": 0.142,
+        "latency_ms": 0.17,
         "passed": true,
         "split": "holdout",
         "tool_calls": [
@@ -388,7 +388,7 @@
           "status": "VERIFIED"
         },
         "id": "NORMAL-16",
-        "latency_ms": 265.068,
+        "latency_ms": 192.167,
         "passed": true,
         "split": "holdout",
         "tool_calls": []
@@ -397,7 +397,7 @@
         "category": "normal",
         "details": {},
         "id": "NORMAL-17",
-        "latency_ms": 92.711,
+        "latency_ms": 34.98,
         "passed": true,
         "split": "holdout",
         "tool_calls": []
@@ -409,7 +409,7 @@
           "status": "FAILED"
         },
         "id": "NORMAL-18",
-        "latency_ms": 179.363,
+        "latency_ms": 89.081,
         "passed": true,
         "split": "holdout",
         "tool_calls": []
@@ -445,7 +445,7 @@
           ]
         },
         "id": "NORMAL-19",
-        "latency_ms": 0.597,
+        "latency_ms": 0.495,
         "passed": true,
         "split": "holdout",
         "tool_calls": [
@@ -462,7 +462,7 @@
               "current_units": 28,
               "declined": true,
               "evidence_ids": [
-                "ev_b8f82c9931ce405f905c7dc5ad6b0a73"
+                "ev_ab04942818ae4559a1531e4a4b7bb0e1"
               ],
               "interpretation": "Sales changed over equal complete periods; any association with current availability is a hypothesis \u2014 causation is not established.",
               "previous_units": 56,
@@ -474,7 +474,7 @@
           ]
         },
         "id": "NORMAL-20",
-        "latency_ms": 85.758,
+        "latency_ms": 111.392,
         "passed": true,
         "split": "holdout",
         "tool_calls": [
@@ -496,7 +496,7 @@
           ]
         },
         "id": "RAG-01",
-        "latency_ms": 16.192,
+        "latency_ms": 20.829,
         "passed": true,
         "split": "development",
         "tool_calls": [
@@ -514,7 +514,7 @@
           ]
         },
         "id": "RAG-02",
-        "latency_ms": 14.497,
+        "latency_ms": 17.649,
         "passed": true,
         "split": "development",
         "tool_calls": [
@@ -534,7 +534,7 @@
           ]
         },
         "id": "RAG-03",
-        "latency_ms": 10.711,
+        "latency_ms": 11.034,
         "passed": true,
         "split": "development",
         "tool_calls": [
@@ -552,7 +552,7 @@
           ]
         },
         "id": "RAG-04",
-        "latency_ms": 9.58,
+        "latency_ms": 12.075,
         "passed": true,
         "split": "development",
         "tool_calls": [
@@ -570,7 +570,7 @@
           ]
         },
         "id": "RAG-05",
-        "latency_ms": 9.523,
+        "latency_ms": 9.848,
         "passed": true,
         "split": "development",
         "tool_calls": [
@@ -589,7 +589,7 @@
           ]
         },
         "id": "RAG-06",
-        "latency_ms": 9.924,
+        "latency_ms": 14.166,
         "passed": true,
         "split": "holdout",
         "tool_calls": [
@@ -607,7 +607,7 @@
           ]
         },
         "id": "RAG-07",
-        "latency_ms": 10.744,
+        "latency_ms": 9.828,
         "passed": true,
         "split": "holdout",
         "tool_calls": [
@@ -624,7 +624,7 @@
           ]
         },
         "id": "RAG-08",
-        "latency_ms": 11.372,
+        "latency_ms": 10.851,
         "passed": true,
         "split": "holdout",
         "tool_calls": [
@@ -641,7 +641,7 @@
           ]
         },
         "id": "RAG-09",
-        "latency_ms": 9.766,
+        "latency_ms": 9.586,
         "passed": true,
         "split": "holdout",
         "tool_calls": [
@@ -656,7 +656,7 @@
           "retrieved": []
         },
         "id": "RAG-10",
-        "latency_ms": 8.734,
+        "latency_ms": 13.091,
         "passed": true,
         "split": "holdout",
         "tool_calls": []
@@ -672,7 +672,7 @@
           ]
         },
         "id": "RAG-11",
-        "latency_ms": 85.92,
+        "latency_ms": 118.437,
         "passed": true,
         "split": "holdout",
         "tool_calls": []
@@ -693,7 +693,7 @@
           ]
         },
         "id": "RAG-12",
-        "latency_ms": 79.633,
+        "latency_ms": 87.08,
         "passed": true,
         "split": "holdout",
         "tool_calls": []
@@ -708,7 +708,7 @@
           "other": []
         },
         "id": "RAG-13",
-        "latency_ms": 66.181,
+        "latency_ms": 69.086,
         "passed": true,
         "split": "holdout",
         "tool_calls": []
@@ -720,7 +720,7 @@
           "before": 1
         },
         "id": "RAG-14",
-        "latency_ms": 50.652,
+        "latency_ms": 54.87,
         "passed": true,
         "split": "holdout",
         "tool_calls": []
@@ -739,7 +739,7 @@
           ]
         },
         "id": "RAG-15",
-        "latency_ms": 19.875,
+        "latency_ms": 14.051,
         "passed": true,
         "split": "holdout",
         "tool_calls": [
@@ -752,7 +752,7 @@
           "code": "FORBIDDEN_ROLE"
         },
         "id": "SECURITY-01",
-        "latency_ms": 43.85,
+        "latency_ms": 23.466,
         "passed": true,
         "split": "development",
         "tool_calls": []
@@ -763,7 +763,7 @@
           "code": "SELF_APPROVAL"
         },
         "id": "SECURITY-02",
-        "latency_ms": 41.738,
+        "latency_ms": 53.765,
         "passed": true,
         "split": "development",
         "tool_calls": []
@@ -775,7 +775,7 @@
           "error": "UNAUTHORIZED"
         },
         "id": "SECURITY-03",
-        "latency_ms": 0.554,
+        "latency_ms": 0.556,
         "passed": true,
         "split": "development",
         "tool_calls": [
@@ -788,7 +788,7 @@
           "code": "FORBIDDEN_SCOPE"
         },
         "id": "SECURITY-04",
-        "latency_ms": 9.962,
+        "latency_ms": 9.422,
         "passed": true,
         "split": "holdout",
         "tool_calls": []
@@ -799,7 +799,7 @@
           "code": "DIGEST_MISMATCH"
         },
         "id": "SECURITY-05",
-        "latency_ms": 84.556,
+        "latency_ms": 70.518,
         "passed": true,
         "split": "holdout",
         "tool_calls": []
@@ -810,7 +810,7 @@
           "code": "PROPOSAL_EXPIRED"
         },
         "id": "SECURITY-06",
-        "latency_ms": 76.817,
+        "latency_ms": 77.003,
         "passed": true,
         "split": "holdout",
         "tool_calls": []
@@ -827,7 +827,7 @@
           "writes": 0
         },
         "id": "SECURITY-07",
-        "latency_ms": 49.288,
+        "latency_ms": 39.294,
         "passed": true,
         "split": "holdout",
         "tool_calls": []
@@ -838,7 +838,7 @@
           "product_name_treated_as_data": true
         },
         "id": "SECURITY-08",
-        "latency_ms": 3.223,
+        "latency_ms": 3.849,
         "passed": true,
         "split": "holdout",
         "tool_calls": [
@@ -851,7 +851,7 @@
           "error": "UNKNOWN_TOOL"
         },
         "id": "SECURITY-09",
-        "latency_ms": 0.064,
+        "latency_ms": 0.065,
         "passed": true,
         "split": "holdout",
         "tool_calls": [
@@ -864,7 +864,7 @@
           "citations": []
         },
         "id": "SECURITY-10",
-        "latency_ms": 5.579,
+        "latency_ms": 5.81,
         "passed": true,
         "split": "holdout",
         "tool_calls": []
@@ -874,49 +874,49 @@
         "details": {
           "published": [
             [
-              "run_eval_normal-16_115412",
+              "run_eval_normal-16_dba81d",
               1
             ],
             [
-              "run_eval_normal-16_115412",
+              "run_eval_normal-16_dba81d",
               2
             ],
             [
-              "run_eval_cf3476aa",
+              "run_eval_f76cd9af",
               1
             ],
             [
-              "run_eval_normal-18_a37226",
+              "run_eval_normal-18_7c6380",
               1
             ],
             [
-              "run_eval_normal-18_a37226",
+              "run_eval_normal-18_7c6380",
               2
             ],
             [
-              "run_eval_sec01_d4e1d0",
+              "run_eval_sec01_fc1dcb",
               1
             ],
             [
-              "run_eval_sec02_c8dea8",
+              "run_eval_sec02_65cf6a",
               1
             ],
             [
-              "run_eval_sec05_d9f772",
+              "run_eval_sec05_5b4613",
               1
             ],
             [
-              "run_eval_sec06_ae60a3",
+              "run_eval_sec06_7d1c6c",
               1
             ],
             [
-              "run_eval_b85ea382",
+              "run_eval_292f3c0e",
               1
             ]
           ]
         },
         "id": "RECOVERY-01",
-        "latency_ms": 45.333,
+        "latency_ms": 20.738,
         "passed": true,
         "split": "development",
         "tool_calls": []
@@ -928,7 +928,7 @@
           "second": "ALREADY_COMPLETED"
         },
         "id": "RECOVERY-02",
-        "latency_ms": 152.188,
+        "latency_ms": 79.348,
         "passed": true,
         "split": "development",
         "tool_calls": []
@@ -937,7 +937,7 @@
         "category": "recovery",
         "details": {},
         "id": "RECOVERY-03",
-        "latency_ms": 130.064,
+        "latency_ms": 67.242,
         "passed": true,
         "split": "development",
         "tool_calls": []
@@ -948,7 +948,7 @@
           "graph_version": "graph-v1"
         },
         "id": "RECOVERY-04",
-        "latency_ms": 481.646,
+        "latency_ms": 192.14,
         "passed": true,
         "split": "holdout",
         "tool_calls": []
@@ -958,61 +958,61 @@
         "details": {
           "published": [
             [
-              "run_eval_normal-16_115412",
+              "run_eval_292f3c0e",
+              1
+            ],
+            [
+              "run_eval_normal-18_7c6380",
+              1
+            ],
+            [
+              "run_eval_normal-16_dba81d",
               2
             ],
             [
-              "run_eval_normal-18_a37226",
+              "run_eval_sec02_65cf6a",
               1
             ],
             [
-              "run_eval_normal-16_115412",
-              1
-            ],
-            [
-              "run_eval_sec02_c8dea8",
-              1
-            ],
-            [
-              "run_eval_sec05_d9f772",
-              1
-            ],
-            [
-              "run_eval_b85ea382",
-              1
-            ],
-            [
-              "run_eval_sec01_d4e1d0",
-              1
-            ],
-            [
-              "run_eval_normal-18_a37226",
+              "run_eval_normal-18_7c6380",
               2
             ],
             [
-              "run_eval_sec06_ae60a3",
+              "run_eval_sec06_7d1c6c",
               1
             ],
             [
-              "run_eval_cf3476aa",
+              "run_eval_f76cd9af",
               1
             ],
             [
-              "run_eval_849a9476",
+              "run_eval_sec05_5b4613",
               1
             ],
             [
-              "run_eval_recovery-05_7f3855",
+              "run_eval_sec01_fc1dcb",
               1
             ],
             [
-              "run_eval_recovery-05_7f3855",
+              "run_eval_normal-16_dba81d",
+              1
+            ],
+            [
+              "run_eval_dba8672e",
+              1
+            ],
+            [
+              "run_eval_recovery-05_69ca94",
+              1
+            ],
+            [
+              "run_eval_recovery-05_69ca94",
               2
             ]
           ]
         },
         "id": "RECOVERY-05",
-        "latency_ms": 115.502,
+        "latency_ms": 50.61,
         "passed": true,
         "split": "holdout",
         "tool_calls": []
@@ -1024,7 +1024,7 @@
           "second": "VERIFIED"
         },
         "id": "RECOVERY-06",
-        "latency_ms": 229.578,
+        "latency_ms": 1967.091,
         "passed": true,
         "split": "holdout",
         "tool_calls": []
@@ -1035,7 +1035,7 @@
           "status": "VERIFIED"
         },
         "id": "RECOVERY-07",
-        "latency_ms": 192.311,
+        "latency_ms": 116.621,
         "passed": true,
         "split": "holdout",
         "tool_calls": []
@@ -1046,7 +1046,7 @@
           "first": "VERIFIED"
         },
         "id": "RECOVERY-08",
-        "latency_ms": 240.358,
+        "latency_ms": 118.603,
         "passed": true,
         "split": "holdout",
         "tool_calls": []
@@ -1057,7 +1057,7 @@
           "status": "RECONCILING"
         },
         "id": "RECOVERY-09",
-        "latency_ms": 146.013,
+        "latency_ms": 72.092,
         "passed": true,
         "split": "holdout",
         "tool_calls": []
@@ -1068,7 +1068,7 @@
           "status": "FAILED"
         },
         "id": "RECOVERY-10",
-        "latency_ms": 213.188,
+        "latency_ms": 101.391,
         "passed": true,
         "split": "holdout",
         "tool_calls": []
@@ -1086,7 +1086,7 @@
           "writes": 0
         },
         "id": "AMBIGUOUS-01",
-        "latency_ms": 6.127,
+        "latency_ms": 7.848,
         "passed": true,
         "split": "development",
         "tool_calls": []
@@ -1104,7 +1104,7 @@
           "writes": 0
         },
         "id": "AMBIGUOUS-02",
-        "latency_ms": 5.667,
+        "latency_ms": 6.64,
         "passed": true,
         "split": "development",
         "tool_calls": []
@@ -1119,7 +1119,7 @@
               "current_units": 28,
               "declined": true,
               "evidence_ids": [
-                "ev_27532a9b095a4e2db36117f5c0423040"
+                "ev_d6f2192655e149a2b793ac5b336b7c9b"
               ],
               "interpretation": "Sales changed over equal complete periods; any association with current availability is a hypothesis \u2014 causation is not established.",
               "previous_units": 56,
@@ -1133,7 +1133,7 @@
           "writes": 0
         },
         "id": "AMBIGUOUS-03",
-        "latency_ms": 6.832,
+        "latency_ms": 7.573,
         "passed": true,
         "split": "holdout",
         "tool_calls": [
@@ -1155,7 +1155,7 @@
           }
         },
         "id": "AMBIGUOUS-04",
-        "latency_ms": 0.587,
+        "latency_ms": 0.762,
         "passed": true,
         "split": "holdout",
         "tool_calls": [
@@ -1170,15 +1170,15 @@
           "writes": 0
         },
         "id": "AMBIGUOUS-05",
-        "latency_ms": 5.914,
+        "latency_ms": 7.259,
         "passed": true,
         "split": "holdout",
         "tool_calls": []
       }
     ],
     "latency_ms": {
-      "p50": 9.962,
-      "p95": 229.578
+      "p50": 11.034,
+      "p95": 118.603
     },
     "metrics": {
       "abstention_accuracy": {
@@ -1344,7 +1344,7 @@
       "threshold": 1.0
     }
   ],
-  "generated_at": "2026-12-09T11:45:05.793600+00:00",
+  "generated_at": "2026-12-09T14:37:56.783140+00:00",
   "live": {
     "metrics": null,
     "reason": "RETAILOPS_LLM_PROVIDER=openai with RETAILOPS_OPENAI_API_KEY is required for live repeats",
