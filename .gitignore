@@ -14,3 +14,5 @@ coverage/
 evaluations/reports/sbom-*.spdx.json
 
 apps/web/test-results/
+
+test-results/

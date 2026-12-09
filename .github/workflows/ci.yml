@@ -116,7 +116,8 @@ jobs:
 
   e2e:
     name: Playwright end-to-end (Compose)
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest (26.04) apt repos lack Playwright's font packages.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       E2E_PASSWORD: change-me-local-seed-password
