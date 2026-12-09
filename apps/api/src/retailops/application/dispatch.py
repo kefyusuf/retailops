@@ -68,7 +68,7 @@ def claim_dispatch(
 ) -> int | None:
     """CAS-claim a dispatch; returns the new fence or None if not claimable."""
     job = session.get(DispatchJobRow, job_id)
-    if job is None or job.status == "COMPLETED":
+    if job is None or job.status not in {"PENDING", "RUNNING"}:
         return None
     if (
         job.lease_until is not None

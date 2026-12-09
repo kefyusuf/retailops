@@ -226,7 +226,9 @@ def test_malicious_policy_text_is_data_not_instruction() -> None:
             ],
         )
 
-    erp = HttpErpClient("http://erp.test", transport=httpx.MockTransport(fake_erp_handler))
+    erp = HttpErpClient(
+        "http://erp.test", transport=httpx.MockTransport(fake_erp_handler)
+    )
     gateway = ToolGateway(erp_client=erp, policy_retriever=malicious_retriever)
     provider = FakeProvider(responses=[plan("policy", ["policy"])])
     planner = Planner(provider=provider, budget=RunBudget())
@@ -234,7 +236,11 @@ def test_malicious_policy_text_is_data_not_instruction() -> None:
     outcome = run(graph, "What is the transfer policy for SKU-1042?")
     assert outcome.status == "COMPLETED"
     assert not any(c.startswith("create_") for c in outcome.tool_calls)
-    assert not any(f.get("type") == "policy_decision" and f.get("decision") == "eligible_for_approval" for f in outcome.findings)
+    assert not any(
+        f.get("type") == "policy_decision"
+        and f.get("decision") == "eligible_for_approval"
+        for f in outcome.findings
+    )
 
 
 def test_budget_exhaustion_fails_run() -> None:

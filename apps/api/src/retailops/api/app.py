@@ -40,6 +40,7 @@ def create_app(
     dispatch_publisher: Callable[[str, int], bool] | None = None,
     publish_dispatch: bool = True,
     sse_poll_seconds: float = 0.5,
+    rate_limiter: Any = None,
 ) -> FastAPI:
     resolved = settings if settings is not None else Settings()
     app = FastAPI(title="RetailOps AI", version="0.1.0", lifespan=lifespan)
@@ -56,6 +57,11 @@ def create_app(
         store_region_resolver or make_store_region_resolver(resolved.mock_erp_url)
     )
     app.state.sse_poll_seconds = sse_poll_seconds
+    if rate_limiter is None:
+        from retailops.application.rate_limit import RateLimiter
+
+        rate_limiter = RateLimiter(limit=5, window_seconds=60)
+    app.state.rate_limiter = rate_limiter
     if dispatch_publisher is not None:
         app.state.dispatch_publisher = dispatch_publisher
     elif publish_dispatch:
