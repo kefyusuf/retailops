@@ -77,7 +77,6 @@ class _ToolCaller:
     def __call__(
         self, *, agent: str, tool: str, arguments: dict[str, Any], state: RunState
     ) -> ToolResult:
-        self._budget.record_tool_attempt()
         context = ExecutionContext(
             actor_id=state["actor_id"],
             role=state["role"],
@@ -85,7 +84,21 @@ class _ToolCaller:
             run_id=state["run_id"],
             trace_id=state["trace_id"],
         )
-        return self._gateway.call(tool, arguments, context=context, agent=agent)
+        # TOOL-CONTRACT: reads get at most 2 total attempts on transient
+        # errors; writes are never retried blindly here.
+        is_write = tool == "create_transfer_request"
+        attempts = 1 if is_write else 2
+        result: ToolResult | None = None
+        for _ in range(attempts):
+            self._budget.record_tool_attempt()
+            result = self._gateway.call(tool, arguments, context=context, agent=agent)
+            if result.ok or result.error_code not in {
+                "TIMEOUT",
+                "UPSTREAM_UNAVAILABLE",
+            }:
+                break
+        assert result is not None
+        return result
 
 
 def build_graph(
@@ -519,14 +532,31 @@ class CheckpointedGraph:
         self._saver_cm = saver_cm
         self._graph_factory = graph_factory
         self._graph: Any = None
+        self._preentered_saver: Any = None
+
+    @classmethod
+    def from_saver(cls, saver: Any, graph_factory: Any) -> "CheckpointedGraph":
+        """Wrap an already-entered, process-shared saver (setup runs once)."""
+        obj = cls(None, graph_factory)
+        obj._preentered_saver = saver
+        return obj
 
     def __enter__(self) -> "CheckpointedGraph":
-        saver = self._saver_cm.__enter__()
-        saver.setup()
+        if self._preentered_saver is not None:
+            saver = self._preentered_saver
+        else:
+            saver = self._saver_cm.__enter__()
+        # setup() runs DDL incl. CREATE INDEX CONCURRENTLY: running it once per
+        # saver instance avoids concurrent-setup lock contention between tasks.
+        if not getattr(saver, "_retailops_setup_done", False):
+            saver.setup()
+            saver._retailops_setup_done = True
         self._graph = self._graph_factory(saver)
         return self
 
     def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> Any:
+        if self._preentered_saver is not None:
+            return False
         return self._saver_cm.__exit__(exc_type, exc, tb)
 
     def invoke(self, input: Any, config: Any = None) -> Any:

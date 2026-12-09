@@ -6,6 +6,7 @@ name: retailops
 
 services:
   postgres:
+    restart: "unless-stopped"
     image: pgvector/pgvector:1.0.0-pg18-trixie@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-retailops}
@@ -30,6 +31,7 @@ services:
           cpus: "1.0"
 
   redis:
+    restart: "unless-stopped"
     image: redis:8.8.6@sha256:4fb35a1fc33647cd0079c451d700f9207dde8c0fcad590ec40c924ecf22aaf2c
     ports:
       - "127.0.0.1:6379:6379"
@@ -45,6 +47,7 @@ services:
           cpus: "0.5"
 
   api:
+    restart: "unless-stopped"
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -79,6 +82,7 @@ services:
           cpus: "1.0"
 
   mock-erp:
+    restart: "unless-stopped"
     build:
       context: .
       dockerfile: apps/mock_erp/Dockerfile
@@ -105,10 +109,11 @@ services:
           cpus: "0.5"
 
   worker:
+    restart: "unless-stopped"
     build:
       context: .
       dockerfile: apps/api/Dockerfile
-    command: ["celery", "-A", "retailops.infrastructure.celery_app", "worker", "--loglevel=info"]
+    command: ["celery", "-A", "retailops.infrastructure.celery_app", "worker", "--loglevel=info", "--concurrency=1"]
     environment:
       RETAILOPS_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-retailops}:${POSTGRES_PASSWORD:-change-me-local-demo-only}@postgres:5432/${POSTGRES_DB:-retailops}
       RETAILOPS_REDIS_URL: redis://redis:6379/0
@@ -119,6 +124,8 @@ services:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      mock-erp:
         condition: service_healthy
     deploy:
       resources:
@@ -144,6 +151,21 @@ services:
       - ./infra/telemetry/otel-collector.yaml:/etc/otelcol/config.yaml:ro
     depends_on:
       - jaeger
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.5"
 
 volumes:
   pgdata:

@@ -17,7 +17,8 @@ async function logout(page: Page): Promise<void> {
 
 async function createTransferRun(page: Page): Promise<string> {
   await login(page, "analyst-ist");
-  await page.goto("/workspace");
+  // SPA navigation only: a full page load intentionally drops the in-memory token.
+  await page.getByRole("link", { name: "Workspace" }).click();
   await page.fill("#request", "Transfer SKU-1042 from IST-002 to IST-001");
   await page.fill("#idem", `e2e-${Date.now()}-${Math.floor(Math.random() * 1e9)}`);
   await page.getByRole("button", { name: "Create run" }).click();
@@ -35,13 +36,14 @@ test("UC-03 manager approval completes exactly one transfer request", async ({ p
   await logout(page);
 
   await login(page, "manager-ist");
-  await page.goto("/approvals");
-  await expect(page.getByText("SKU-1042: IST-002 → IST-001")).toBeVisible();
+  await page.getByRole("link", { name: "Approvals" }).click();
+  await expect(page.getByText("SKU-1042: IST-002 → IST-001").first()).toBeVisible();
   await page.getByRole("button", { name: "Approve" }).first().click();
 
   await logout(page);
   await login(page, "analyst-ist");
-  await page.goto(`/runs?run=${runId}`);
+  await page.getByRole("link", { name: "Runs" }).click();
+  await page.getByRole("button", { name: runId }).click();
   await expect(page.getByText("COMPLETED").first()).toBeVisible({ timeout: 180_000 });
 });
 
@@ -50,12 +52,13 @@ test("manager rejection is terminal with no execution", async ({ page }) => {
   await logout(page);
 
   await login(page, "manager-ist");
-  await page.goto("/approvals");
+  await page.getByRole("link", { name: "Approvals" }).click();
   await page.getByRole("button", { name: "Reject" }).first().click();
 
   await logout(page);
   await login(page, "analyst-ist");
-  await page.goto(`/runs?run=${runId}`);
+  await page.getByRole("link", { name: "Runs" }).click();
+  await page.getByRole("button", { name: runId }).click();
   await expect(page.getByText("REJECTED").first()).toBeVisible({ timeout: 60_000 });
 });
 
@@ -71,7 +74,7 @@ test("runs SSE reconnects after a dropped connection without duplicates", async 
   });
 
   await login(page, "analyst-ist");
-  await page.goto("/workspace");
+  await page.getByRole("link", { name: "Workspace" }).click();
   await page.fill("#request", "Inventory risk for SKU-1042 at IST-001");
   await page.fill("#idem", `e2e-sse-${Date.now()}`);
   await page.getByRole("button", { name: "Create run" }).click();

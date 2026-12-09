@@ -54,8 +54,23 @@ async function selectRun(run: RunSummary) {
     onEvent: (event) => {
       events.value = [...events.value, event];
       streamStatus.value = "live";
-      if (event.event === "RUN_COMPLETED" || event.event === "RUN_FAILED") {
+      if (
+        event.event === "RUN_COMPLETED" ||
+        event.event === "RUN_FAILED" ||
+        event.event === "APPROVAL_REQUESTED"
+      ) {
         streamStatus.value = "finished";
+        // Refresh detail + list so the displayed status follows the run.
+        void getRun(run.run_id)
+          .then((fresh) => {
+            selected.value = fresh;
+          })
+          .catch(() => undefined);
+        void listRuns()
+          .then((page) => {
+            runs.value = page.items;
+          })
+          .catch(() => undefined);
       }
     },
   }).catch(() => {

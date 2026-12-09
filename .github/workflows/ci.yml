@@ -83,3 +83,145 @@ jobs:
 
       - name: Database integration tests
         run: uv run pytest -m integration -q
+
+  web:
+    name: Web typecheck, lint and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install locked web dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+  e2e:
+    name: Playwright end-to-end (Compose)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      E2E_PASSWORD: change-me-local-seed-password
+      PLAYWRIGHT_BASE_URL: http://127.0.0.1:8080
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+
+      - name: Bootstrap Compose stack
+        run: |
+          cp .env.example .env
+          docker compose up -d --build
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8000/health/ready > /dev/null; then break; fi
+            sleep 3
+          done
+          docker compose exec -T api alembic upgrade head
+          docker compose exec -T api python -m retailops.rag.seed
+          docker compose exec -T -e RETAILOPS_SEED_PASSWORD=change-me-local-seed-password api python -m retailops.infrastructure.seed
+
+      - name: Install web dependencies and Playwright browser
+        working-directory: apps/web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run Playwright demo flows
+        working-directory: apps/web
+        run: npx playwright test
+
+      - name: Upload Playwright traces on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-traces
+          path: apps/web/test-results
+          retention-days: 7
+
+  scan:
+    name: Dependency and image scan + SBOM
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Audit Python dependencies (pip-audit)
+        run: |
+          uv sync --locked
+          uv export --frozen --no-dev --no-hashes --output-file requirements-audit.txt
+          sed -i '/^-e \./d; /^retailops-ai==/d; /^retailops-ai @ file/d' requirements-audit.txt
+          uv run pip-audit --requirement requirements-audit.txt --strict
+
+      - name: Build API and web images for scanning
+        run: |
+          docker build -f apps/api/Dockerfile -t retailops-api:ci .
+          docker build -f apps/web/Dockerfile -t retailops-web:ci .
+
+      - name: Scan API image (Trivy)
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          image-ref: retailops-api:ci
+          format: table
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true
+
+      - name: Scan web image (Trivy)
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          image-ref: retailops-web:ci
+          format: table
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true
+
+      - name: Generate SBOM (SPDX JSON)
+        uses: anchore/sbom-action@cbc38865ddc58538a945a03d89c790e960422bf2 # v0.24.4
+        with:
+          path: .
+          format: spdx-json
+          output-file: sbom.spdx.json
+
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: retailops-sbom
+          path: sbom.spdx.json
+          retention-days: 30
