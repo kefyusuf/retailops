@@ -11,3 +11,22 @@
 | Security incident | scoped audit, suspicious tool attempts | disable writes, revoke credentials, preserve evidence, assess scope |
 
 Incident template: UTC start, affected runs, impact, evidence, mitigation, owner, root cause, corrective work and verification. Demo drills: worker restart during approval, lost ERP response, duplicate delivery, denied manager, stale stock. Log correlation run_id/trace_id, sanitized only. Document actual recovery time and data-loss behavior during drills, no invented RTO/RPO.
+
+## Validated procedures (M6.3)
+
+- **Restore drill (validated 2026-12-09):** `bash evaluations/drill_restore.sh`
+  dumps both databases (pg_dump), destroys the volume (`down -v`), restores
+  into a fresh cluster and verifies row counts — PASS
+  (`evaluations/reports/restore-summary.json`). Run it after any migration
+  rehearsal; it waits for a stable healthy PostgreSQL (the entrypoint's
+  temporary init server must not receive restore traffic).
+- **Lost worker / stale lease:** claims are CAS+fenced; a stale worker's
+  renew/persist attempts fail closed. Reconciler republishes unpublished or
+  stale-leased dispatches (`reconcile_dispatches`) — duplicate delivery is
+  safe by claim CAS. Evidence: `planning/evidence-M2.3-2026-12-09.md`.
+- **ERP ambiguity:** never invent success — the run stays RECONCILING until
+  `ExecutorService.reconcile_operation` verifies by operation key
+  (`planning/evidence-M4.2-2026-12-09.md`).
+- **Checkpoint incompatibility:** a checkpoint whose graph_version differs
+  from the running graph fails closed (recorded, not resumed) —
+  `planning/evidence-M3.3-2026-12-09.md`.

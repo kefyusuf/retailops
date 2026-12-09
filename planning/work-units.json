@@ -204,8 +204,10 @@
     "id": "M6.3",
     "title": "Release and interview package",
     "depends_on": "M6.2",
-    "status": "NOT_STARTED",
-    "evidence": [],
-    "owner_acceptance": null
+    "status": "VERIFIED",
+    "evidence": [
+      "planning/evidence-M6.3-2026-12-09.md"
+    ],
+    "owner_acceptance": "2026-12-09"
   }
 ]

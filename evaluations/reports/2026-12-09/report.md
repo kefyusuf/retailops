@@ -1,6 +1,6 @@
 # Evaluation report (measured)
 
-Generated: 2026-12-09T11:45:05.793600+00:00
+Generated: 2026-12-09T14:37:56.783140+00:00
 Measurement kind: fake-provider deterministic oracle (not live quality)
 
 ## Fake-provider deterministic gates
@@ -36,6 +36,6 @@ Measurement kind: fake-provider deterministic oracle (not live quality)
 
 ## Latency (fake repeats, ms)
 
-- {"p50": 9.962, "p95": 229.578}
+- {"p50": 11.034, "p95": 118.603}
 
 Misses and blockers above are part of the measurement record; no deterministic-oracle result is presented as live-model quality.

@@ -1,29 +1,53 @@
 # RetailOps AI
-A production-oriented reference design for governed, observable, evaluation-driven multi-agent retail operations.
+A production-oriented reference implementation for governed, observable, evaluation-driven multi-agent retail operations.
 
-**Status:** Planning baseline v0.1 (2026-12-07). No runtime application, installed dependencies, migrations, CI executions, benchmarks or model evaluation results are included. All milestones are NOT_STARTED. This is not a production-certified system or a representation of LC Waikiki's internal infrastructure.
+**Status:** Release candidate **v0.1.0-rc.1** (2026-12-09) — all 21 work
+units (M0–M6) implemented and VERIFIED with evidence in `planning/`.
+Loopback demo only; not a production-certified system and not a representation
+of any real retailer's internal infrastructure. See [RELEASE.md](docs/RELEASE.md)
+for the measured quality gates, known misses (citation_correctness 0.481 FAIL)
+and the BLOCKED live-model measurement.
 
-## Start here
-1. Read [AGENTS.md](AGENTS.md), [PRD](docs/PRD.md), [Architecture](docs/ARCHITECTURE.md), and [Roadmap](docs/ROADMAP.md).
-2. Review the proposed ADRs, contracts and [reference register](docs/REFERENCES.md). Verify official version compatibility in M0.
-3. Start **M0.1 only**, using [START-HERE.md](START-HERE.md). Do not preimplement later work units.
-4. Record actual evidence in the execution ledger and obtain owner approval for each milestone.
+## Quickstart
+
+```bash
+cp .env.example .env
+docker compose up -d --build
+docker compose exec -T api alembic upgrade head
+docker compose exec -T api python -m retailops.rag.seed
+docker compose exec -T -e RETAILOPS_SEED_PASSWORD=change-me-local-seed-password \
+  api python -m retailops.infrastructure.seed
+# Web UI http://127.0.0.1:8080 · API http://127.0.0.1:8000/health/ready
+# Traces: docker compose --profile telemetry up -d  →  http://127.0.0.1:16686
+```
+
+Or `make demo` (bootstrap + up + migrate + seed). Quality gates:
+`make test` (Python deterministic suite + web typecheck/lint/unit).
 
 ## Product demonstration
 - UC-01: inventory risk and transfer recommendation (read-only).
 - UC-02: sales decline investigation with evidence and uncertainty.
 - UC-03: policy-aware transfer request, manager approval, execution and verification. This creates a request, not a physical stock movement.
 
-## Planned stack
-Python 3.13, uv, FastAPI, Pydantic 2, SQLAlchemy 2, Alembic, LangGraph, PostgreSQL 18 + pgvector, Celery/Redis, Vue 3/TypeScript/Vite, OpenTelemetry/Jaeger, pytest, Ruff, mypy, Testcontainers, GitHub Actions. Exact compatible versions and licenses are M0 deliverables. OpenAI SDK reference adapter; fake provider mandatory for CI, local Ollama optional after core release.
+## Stack
+Python 3.13, uv, FastAPI, Pydantic 2, SQLAlchemy 2, Alembic, LangGraph
+(+ Postgres checkpointer), PostgreSQL 18 + pgvector, Celery/Redis,
+Vue 3/TypeScript/Vite, OpenTelemetry/Jaeger, pytest, Ruff, mypy,
+Playwright, GitHub Actions. Exact pins live in `uv.lock`,
+`apps/web/package-lock.json` and digest-pinned Compose images; the dated
+compatibility/license matrix is in [docs/COMPATIBILITY-MATRIX.md](docs/COMPATIBILITY-MATRIX.md).
+OpenAI SDK reference adapter included; the deterministic **fake provider is
+the default** (live runs are opt-in and currently BLOCKED without a key).
 
-## Deliverable layout
-- `docs/`: product, architecture, ADRs, contracts, security, evaluation, operational and leadership plans.
-- `docs/roadmap/`: 21 sequential work units with tests, gates and dependencies.
-- `contracts/`: draft JSON Schema 2020-12 envelopes; not yet bound to runtime.
-- `fixtures/`: small deterministic reference dataset and draft synthetic policies.
-- `evaluations/`: 60 case designs; evaluator implementation is M5 work.
-- `planning/`: work ledger, evidence template and review templates.
-- `scripts/validate_plan.py`: static package integrity check (not application verification).
+## Layout
+- `apps/api/src/retailops/`: domain, application, agents, orchestration-adjacent tools, RAG, policies, providers, infrastructure, API.
+- `apps/mock_erp/`: separate mock ERP fixture service (own database).
+- `apps/web/`: Vue operational frontend (six screens + login).
+- `migrations/`: Alembic chain 0001–0008 (incl. LangGraph checkpoint tables).
+- `docs/`: PRD, architecture, ADRs, contracts, threat model, release notes.
+- `fixtures/`: deterministic seed dataset (retail + 17 policy documents).
+- `evaluations/`: executable 60-case harness + measured reports under `reports/`.
+- `planning/`: work-unit ledger (all VERIFIED) and per-unit evidence records.
+- `infra/`: Docker/nginx/OTel-collector config. `compose.yaml`, `Makefile`, `.github/workflows/ci.yml`.
 
-Run `python scripts/validate_plan.py` to validate the plan files. Runtime commands listed in documentation are target commands, not currently available.
+Run `python scripts/validate_plan.py` for the static plan-integrity check.
