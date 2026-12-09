@@ -111,7 +111,7 @@ def erp_client():
         conn.execute(text(f"DROP SCHEMA IF EXISTS {SCHEMA} CASCADE"))
         conn.execute(text(f"CREATE SCHEMA {SCHEMA}"))
     scoped = create_engine(url, connect_args={"options": f"-csearch_path={SCHEMA}"})
-    ErpBase.metadata.create_all(scoped)
+    ErpBase.metadata.create_all(scoped, checkfirst=False)
     factory = sessionmaker(bind=scoped, expire_on_commit=False)
     with Session(scoped) as session:
         _seed(session)

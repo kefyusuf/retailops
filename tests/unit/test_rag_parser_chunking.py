@@ -1,7 +1,6 @@
 """Document parser + chunking (M3.1 RED)."""
 
 import pytest
-
 from retailops.rag.chunking import chunk_sections
 from retailops.rag.parser import InvalidDocumentError, parse_document
 
@@ -34,13 +33,13 @@ def test_chunking_overlap_and_heading_paths() -> None:
     chunks = chunk_sections(doc.sections)
     assert len(chunks) >= 3
     assert all(c.heading_path == "Policy > Rules" for c in chunks)
-    # Overlap: last words of chunk 0 reappear at the start of chunk 1.
-    tail = chunks[0].text.split()[-5:]
-    head = chunks[1].text.split()[:5]
-    assert tail == head
+    # Overlap: chunk 1 starts 50 words before chunk 0 ends (word300..word349 shared).
+    assert chunks[1].text.split()[:5] == chunks[0].text.split()[300:305]
+    assert chunks[0].text.split()[300:305] == chunks[1].text.split()[:5]
 
 
 def test_chunking_short_sections_not_merged_across_headings() -> None:
     doc = parse_document(b"# T\n## A\nalpha\n## B\nbeta\n")
     chunks = chunk_sections(doc.sections)
-    assert [c.heading_path for c in chunks] == ["T", "T > A", "T > B"]
+    # The bare "# T" heading has no body lines, so its empty section is dropped.
+    assert [c.heading_path for c in chunks] == ["T > A", "T > B"]

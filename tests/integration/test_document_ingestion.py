@@ -4,10 +4,8 @@ import os
 from pathlib import Path
 
 import pytest
-from sqlalchemy import create_engine, select, text
-from sqlalchemy.orm import sessionmaker
-
 from retailops.application.principal import Principal
+from retailops.domain.fixtures import load_fixtures
 from retailops.infrastructure.app_models import AppBase, ChunkRow, DocumentRevisionRow
 from retailops.providers.base import EmbeddingResult
 from retailops.providers.fake import FakeProvider
@@ -18,6 +16,8 @@ from retailops.rag.ingestion import (
     StaleRevisionError,
 )
 from retailops.rag.manifest import load_manifest
+from sqlalchemy import create_engine, select, text
+from sqlalchemy.orm import sessionmaker
 
 pytestmark = pytest.mark.integration
 
@@ -25,7 +25,9 @@ SCHEMA = "documents_test_schema"
 ROOT = Path(__file__).resolve().parents[2]
 ADMIN = Principal(user_id="admin", role="admin", regions=frozenset({"IST", "ANK"}))
 ANALYST = Principal(user_id="analyst-ist", role="analyst", regions=frozenset({"IST"}))
-PROFILE = EmbeddingProfile(profile_id="fake-8", model_id="fake-embedding-1", dimensions=8)
+PROFILE = EmbeddingProfile(
+    profile_id="fake-8", model_id="fake-embedding-1", dimensions=8
+)
 DOC = b"# Transfer policy\n## Rules\nSame region only. Fifty units maximum.\n"
 
 
@@ -47,10 +49,13 @@ def env():
     url = url.replace("postgresql://", "postgresql+psycopg://", 1)
     admin = create_engine(url)
     with admin.begin() as conn:
+        conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
         conn.execute(text(f"DROP SCHEMA IF EXISTS {SCHEMA} CASCADE"))
         conn.execute(text(f"CREATE SCHEMA {SCHEMA}"))
-    scoped = create_engine(url, connect_args={"options": f"-csearch_path={SCHEMA}"})
-    AppBase.metadata.create_all(scoped)
+    scoped = create_engine(
+        url, connect_args={"options": f"-csearch_path={SCHEMA},public"}
+    )
+    AppBase.metadata.create_all(scoped, checkfirst=False)
     factory = sessionmaker(bind=scoped, expire_on_commit=False)
     yield factory
     with admin.begin() as conn:
@@ -62,12 +67,19 @@ def env():
 def service(factory, provider=None) -> IngestionService:
     return IngestionService(
         factory,
-        embedding_provider=provider or FakeProvider(responses=[], embedding_dimensions=8),
+        embedding_provider=provider
+        or FakeProvider(responses=[], embedding_dimensions=8),
         profile=PROFILE,
     )
 
 
-def _ingest(svc: IngestionService, data: bytes = DOC, *, revision: int = 1, activate: bool = False):
+def _ingest(
+    svc: IngestionService,
+    data: bytes = DOC,
+    *,
+    revision: int = 1,
+    activate: bool = False,
+):
     return svc.ingest(
         ADMIN,
         document_id="POL-TRANSFER",
@@ -143,12 +155,76 @@ def test_non_admin_activation_denied(env) -> None:
         svc.activate(ANALYST, "POL-TRANSFER", 1)
 
 
+def test_documents_api_upload_and_scoped_listing(env) -> None:
+    from fastapi.testclient import TestClient
+    from retailops.api.app import create_app
+    from retailops.config import Settings as AppSettings
+    from retailops.infrastructure.seed import seed_users
+
+    with env() as session:
+        seed_users(
+            session, load_fixtures(ROOT / "fixtures" / "retail").users, "pw-test"
+        )
+        session.commit()
+    app = create_app(
+        AppSettings(environment="test", auth_secret="test-secret"),
+        session_factory=env,
+        publish_dispatch=False,
+    )
+    client = TestClient(app)
+    admin_token = client.post(
+        "/auth/token", json={"user_id": "admin", "password": "pw-test"}
+    ).json()["access_token"]
+    analyst_token = client.post(
+        "/auth/token", json={"user_id": "analyst-ank", "password": "pw-test"}
+    ).json()["access_token"]
+
+    uploaded = client.post(
+        "/documents",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        files={"file": ("transfer.md", DOC, "text/markdown")},
+        data={
+            "document_id": "POL-TRANSFER",
+            "policy_key": "stock-transfer",
+            "revision": "1",
+            "title": "Stock transfer policy",
+            "language": "en",
+            "regions": "IST,ANK",
+            "roles": "analyst,manager,admin",
+            "activate": "true",
+        },
+    )
+    assert uploaded.status_code == 202, uploaded.text
+    assert uploaded.json()["status"] == "ACTIVE"
+
+    forbidden = client.post(
+        "/documents",
+        headers={"Authorization": f"Bearer {analyst_token}"},
+        files={"file": ("transfer.md", DOC, "text/markdown")},
+        data={
+            "document_id": "POL-TRANSFER",
+            "policy_key": "stock-transfer",
+            "revision": "1",
+            "title": "Stock transfer policy",
+        },
+    )
+    assert forbidden.status_code == 403
+
+    listed = client.get(
+        "/documents", headers={"Authorization": f"Bearer {analyst_token}"}
+    )
+    assert listed.status_code == 200
+    assert [d["document_id"] for d in listed.json()] == ["POL-TRANSFER"]
+
+
 def test_corpus_manifest_ingests_all_documents(env) -> None:
     manifest = load_manifest(ROOT / "fixtures" / "documents" / "manifest.json")
     assert 15 <= len(manifest) <= 25
 
     svc = service(env)
-    report = svc.ingest_manifest(ADMIN, manifest, base_dir=ROOT / "fixtures" / "documents")
+    report = svc.ingest_manifest(
+        ADMIN, manifest, base_dir=ROOT / "fixtures" / "documents"
+    )
     assert report.ingested == len(manifest)
     assert report.failed == 0
 
