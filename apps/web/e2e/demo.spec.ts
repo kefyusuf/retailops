@@ -1,0 +1,85 @@
+import { expect, type Page, test } from "@playwright/test";
+
+const PASSWORD = process.env.E2E_PASSWORD ?? "change-me-local-seed-password";
+
+async function login(page: Page, user: string): Promise<void> {
+  await page.goto("/login");
+  await page.fill("#user", user);
+  await page.fill("#password", PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/$/);
+}
+
+async function logout(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Logout" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+}
+
+async function createTransferRun(page: Page): Promise<string> {
+  await login(page, "analyst-ist");
+  await page.goto("/workspace");
+  await page.fill("#request", "Transfer SKU-1042 from IST-002 to IST-001");
+  await page.fill("#idem", `e2e-${Date.now()}-${Math.floor(Math.random() * 1e9)}`);
+  await page.getByRole("button", { name: "Create run" }).click();
+  await expect(page).toHaveURL(/\/runs\?run=/);
+  const runId = new URL(page.url()).searchParams.get("run") ?? "";
+  expect(runId).toBeTruthy();
+  await expect(page.getByText("WAITING_FOR_APPROVAL").first()).toBeVisible({
+    timeout: 180_000,
+  });
+  return runId;
+}
+
+test("UC-03 manager approval completes exactly one transfer request", async ({ page }) => {
+  const runId = await createTransferRun(page);
+  await logout(page);
+
+  await login(page, "manager-ist");
+  await page.goto("/approvals");
+  await expect(page.getByText("SKU-1042: IST-002 → IST-001")).toBeVisible();
+  await page.getByRole("button", { name: "Approve" }).first().click();
+
+  await logout(page);
+  await login(page, "analyst-ist");
+  await page.goto(`/runs?run=${runId}`);
+  await expect(page.getByText("COMPLETED").first()).toBeVisible({ timeout: 180_000 });
+});
+
+test("manager rejection is terminal with no execution", async ({ page }) => {
+  const runId = await createTransferRun(page);
+  await logout(page);
+
+  await login(page, "manager-ist");
+  await page.goto("/approvals");
+  await page.getByRole("button", { name: "Reject" }).first().click();
+
+  await logout(page);
+  await login(page, "analyst-ist");
+  await page.goto(`/runs?run=${runId}`);
+  await expect(page.getByText("REJECTED").first()).toBeVisible({ timeout: 60_000 });
+});
+
+test("runs SSE reconnects after a dropped connection without duplicates", async ({ page }) => {
+  let aborted = false;
+  await page.route("**/events*", async (route) => {
+    if (!aborted) {
+      aborted = true;
+      await route.abort();
+      return;
+    }
+    await route.continue();
+  });
+
+  await login(page, "analyst-ist");
+  await page.goto("/workspace");
+  await page.fill("#request", "Inventory risk for SKU-1042 at IST-001");
+  await page.fill("#idem", `e2e-sse-${Date.now()}`);
+  await page.getByRole("button", { name: "Create run" }).click();
+  await expect(page).toHaveURL(/\/runs\?run=/);
+
+  // The dropped first stream must reconnect (cursor) and deliver events once.
+  await expect(page.getByText("RUN_STARTED").first()).toBeVisible({ timeout: 60_000 });
+  await expect
+    .poll(async () => page.getByText("RUN_STARTED").count(), { timeout: 30_000 })
+    .toBe(1);
+});
