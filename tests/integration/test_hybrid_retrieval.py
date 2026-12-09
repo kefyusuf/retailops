@@ -4,24 +4,29 @@ import os
 from pathlib import Path
 
 import pytest
-from sqlalchemy import create_engine, text
-from sqlalchemy.orm import sessionmaker
-
 from retailops.application.principal import Principal
 from retailops.infrastructure.app_models import AppBase
 from retailops.providers.fake import FakeProvider
 from retailops.rag.ingestion import EmbeddingProfile, IngestionService
 from retailops.rag.manifest import load_manifest
 from retailops.rag.retrieval import RetrievalService, measure_recall_at_5
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import sessionmaker
 
 pytestmark = pytest.mark.integration
 
 SCHEMA = "retrieval_test_schema"
 ROOT = Path(__file__).resolve().parents[2]
 ADMIN = Principal(user_id="admin", role="admin", regions=frozenset({"IST", "ANK"}))
-IST_ANALYST = Principal(user_id="analyst-ist", role="analyst", regions=frozenset({"IST"}))
-ANK_ANALYST = Principal(user_id="analyst-ank", role="analyst", regions=frozenset({"ANK"}))
-PROFILE = EmbeddingProfile(profile_id="fake-8", model_id="fake-embedding-1", dimensions=8)
+IST_ANALYST = Principal(
+    user_id="analyst-ist", role="analyst", regions=frozenset({"IST"})
+)
+ANK_ANALYST = Principal(
+    user_id="analyst-ank", role="analyst", regions=frozenset({"ANK"})
+)
+PROFILE = EmbeddingProfile(
+    profile_id="fake-8", model_id="fake-embedding-1", dimensions=8
+)
 
 
 @pytest.fixture(scope="module")
@@ -37,13 +42,17 @@ def corpus():
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
         conn.execute(text(f"DROP SCHEMA IF EXISTS {SCHEMA} CASCADE"))
         conn.execute(text(f"CREATE SCHEMA {SCHEMA}"))
-    scoped = create_engine(url, connect_args={"options": f"-csearch_path={SCHEMA},public"})
+    scoped = create_engine(
+        url, connect_args={"options": f"-csearch_path={SCHEMA},public"}
+    )
     AppBase.metadata.create_all(scoped, checkfirst=False)
     factory = sessionmaker(bind=scoped, expire_on_commit=False)
     provider = FakeProvider(responses=[], embedding_dimensions=8)
     ingestion = IngestionService(factory, embedding_provider=provider, profile=PROFILE)
     manifest = load_manifest(ROOT / "fixtures" / "documents" / "manifest.json")
-    report = ingestion.ingest_manifest(ADMIN, manifest, base_dir=ROOT / "fixtures" / "documents")
+    report = ingestion.ingest_manifest(
+        ADMIN, manifest, base_dir=ROOT / "fixtures" / "documents"
+    )
     assert report.failed == 0, report.failures
     retrieval = RetrievalService(factory, embedding_provider=provider, profile=PROFILE)
     yield factory, ingestion, retrieval
@@ -86,10 +95,34 @@ def test_stale_revision_chunks_never_retrieved(corpus) -> None:
     _, ingestion, retrieval = corpus
     rev1 = b"# Transfer policy\n## Rules\nUnique stale phrase zqxwv never repeated.\n"
     rev2 = b"# Transfer policy\n## Rules\nFresh replacement wording about regions.\n"
-    ingestion.ingest(ADMIN, document_id="POL-TRANSFER", policy_key="stock-transfer", revision=2, content=rev1, title="Stock transfer policy", language="en", regions=["IST", "ANK"], roles=["analyst", "manager", "admin"], activate=True)
-    ingestion.ingest(ADMIN, document_id="POL-TRANSFER", policy_key="stock-transfer", revision=3, content=rev2, title="Stock transfer policy", language="en", regions=["IST", "ANK"], roles=["analyst", "manager", "admin"], activate=True)
+    ingestion.ingest(
+        ADMIN,
+        document_id="POL-TRANSFER",
+        policy_key="stock-transfer",
+        revision=2,
+        content=rev1,
+        title="Stock transfer policy",
+        language="en",
+        regions=["IST", "ANK"],
+        roles=["analyst", "manager", "admin"],
+        activate=True,
+    )
+    ingestion.ingest(
+        ADMIN,
+        document_id="POL-TRANSFER",
+        policy_key="stock-transfer",
+        revision=3,
+        content=rev2,
+        title="Stock transfer policy",
+        language="en",
+        regions=["IST", "ANK"],
+        roles=["analyst", "manager", "admin"],
+        activate=True,
+    )
     result = retrieval.search(IST_ANALYST, "zqxwv stale phrase", top_k=5)
-    assert all(c.revision == 3 for c in result.citations if c.document_id == "POL-TRANSFER")
+    assert all(
+        c.revision == 3 for c in result.citations if c.document_id == "POL-TRANSFER"
+    )
     assert not any("zqxwv" in c.excerpt for c in result.citations)
 
 

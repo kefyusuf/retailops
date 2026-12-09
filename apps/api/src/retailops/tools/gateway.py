@@ -87,10 +87,12 @@ class ToolGateway:
         *,
         clock: Callable[[], datetime] | None = None,
         allow_write_tools: bool = False,
+        policy_retriever: Callable[..., Any] | None = None,
     ) -> None:
         self._erp = erp_client
         self._clock = clock or (lambda: datetime.now(UTC))
         self._allow_write = allow_write_tools
+        self._policy_retriever = policy_retriever
         self._registry: dict[str, _Spec] = {
             "get_product": _Spec(
                 c.GetProductArgs, self._get_product, frozenset({"inventory", "sales"})
@@ -378,11 +380,27 @@ class ToolGateway:
 
     def _search_policies(
         self, args: c.SearchCompanyPoliciesArgs, context: ExecutionContext
-    ) -> c.TransferStatusResult:
-        raise ToolFailure(
-            UPSTREAM_UNAVAILABLE,
-            "policy retrieval is not available until M3.2",
-            retryable=False,
+    ) -> c.SearchPoliciesResult:
+        if self._policy_retriever is None:
+            raise ToolFailure(
+                UPSTREAM_UNAVAILABLE,
+                "policy retrieval is not configured",
+                retryable=False,
+            )
+        from retailops.application.principal import Principal
+
+        principal = Principal(
+            user_id=context.actor_id,
+            role=context.role,  # type: ignore[arg-type]
+            regions=context.regions,
+        )
+        result = self._policy_retriever(principal, args.query, args.top_k)
+        return c.SearchPoliciesResult(
+            citations=[
+                c.CitationOut(**vars(citation)) for citation in result.citations
+            ],
+            abstained=bool(result.abstained),
+            abstain_reason=result.abstain_reason,
         )
 
     def _calculate_transfer(

@@ -147,8 +147,13 @@ class IngestionService:
                     f"document {document_id} already registered with policy_key {document.policy_key}"
                 )
 
+        # Stored/embedded chunk text carries its heading path (searchable context).
+        stored_texts = [
+            f"{chunk.heading_path}\n{chunk.text}" if chunk.heading_path else chunk.text
+            for chunk in chunks
+        ]
         # Embeddings before any write: partial failure leaves nothing behind.
-        embedding_result = self._embeddings.embed([chunk.text for chunk in chunks])
+        embedding_result = self._embeddings.embed(stored_texts)
         if len(embedding_result.vectors) != len(chunks):
             raise RuntimeError("embedding provider returned wrong vector count")
         if self._profile.dimensions is not None:
@@ -180,8 +185,8 @@ class IngestionService:
             )
             session.add(revision_row)
             session.flush()
-            for ordinal, (chunk, vector) in enumerate(
-                zip(chunks, embedding_result.vectors, strict=True)
+            for ordinal, (chunk, vector, stored_text) in enumerate(
+                zip(chunks, embedding_result.vectors, stored_texts, strict=True)
             ):
                 session.add(
                     ChunkRow(
@@ -191,8 +196,8 @@ class IngestionService:
                         ordinal=ordinal,
                         heading_path=chunk.heading_path,
                         anchor=chunk.anchor,
-                        text=chunk.text,
-                        content_sha256=hashlib.sha256(chunk.text.encode()).hexdigest(),
+                        text=stored_text,
+                        content_sha256=hashlib.sha256(stored_text.encode()).hexdigest(),
                         token_estimate=chunk.token_estimate,
                         embedding_profile_id=self._profile.profile_id,
                         embedding=[float(v) for v in vector],

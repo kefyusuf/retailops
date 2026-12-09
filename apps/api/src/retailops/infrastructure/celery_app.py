@@ -47,17 +47,32 @@ celery_app = make_celery_app(
 app = celery_app
 
 
-def _build_graph_for_principal(settings: Settings, principal: Principal) -> Any:
-
+def _build_graph_for_principal(
+    settings: Settings, principal: Principal, session_factory: Any = None
+) -> Any:
     from retailops.agents.graph import build_graph
     from retailops.infrastructure.erp_client import HttpErpClient
     from retailops.providers.factory import get_provider
+    from retailops.rag.ingestion import default_profile
+    from retailops.rag.retrieval import RetrievalService
     from retailops.tools.gateway import ToolGateway
 
     del principal  # graph tools authorize via ExecutionContext built per call
     erp = HttpErpClient(settings.mock_erp_url)
-    gateway = ToolGateway(erp_client=erp)
-    planner = Planner(provider=get_provider(settings), budget=RunBudget())
+    provider = get_provider(settings)
+    retriever = None
+    if session_factory is not None:
+        retrieval_service = RetrievalService(
+            session_factory,
+            embedding_provider=provider,
+            profile=default_profile(settings),
+        )
+
+        def retriever(p: Any, q: Any, k: Any) -> Any:
+            return retrieval_service.search(p, q, top_k=k)
+
+    gateway = ToolGateway(erp_client=erp, policy_retriever=retriever)
+    planner = Planner(provider=provider, budget=RunBudget())
     return build_graph(gateway=gateway, erp_client=erp, planner=planner)
 
 
@@ -94,6 +109,8 @@ def execute_run_task(run_id: str, generation: int) -> dict[str, Any]:
         factory,
         job_id=job_id,
         worker_id=f"celery-{os.getpid()}",
-        graph_factory=lambda principal: _build_graph_for_principal(settings, principal),
+        graph_factory=lambda principal: _build_graph_for_principal(
+            settings, principal, factory
+        ),
     )
     return {"status": result.status, "run_id": result.run_id, "outcome": result.outcome}

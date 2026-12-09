@@ -157,6 +157,25 @@ class TransferCalculationResult(BaseModel):
     window_start: date
 
 
+class CitationOut(BaseModel):
+    document_id: str
+    policy_key: str
+    revision: int
+    chunk_id: str
+    heading_path: str
+    anchor: str
+    excerpt: str
+    content_sha256: str
+    score: float
+    rank: int
+
+
+class SearchPoliciesResult(BaseModel):
+    citations: list[CitationOut]
+    abstained: bool
+    abstain_reason: str | None = None
+
+
 class TransferStatusResult(BaseModel):
     found: bool
     operation_key: str

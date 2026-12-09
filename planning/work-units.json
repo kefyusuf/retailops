@@ -104,9 +104,11 @@
     "id": "M3.2",
     "title": "Hybrid retrieval and Policy Agent",
     "depends_on": "M3.1",
-    "status": "NOT_STARTED",
-    "evidence": [],
-    "owner_acceptance": null
+    "status": "VERIFIED",
+    "evidence": [
+      "planning/evidence-M3.2-2026-12-09.md"
+    ],
+    "owner_acceptance": "2026-12-09"
   },
   {
     "id": "M3.3",
