@@ -2,15 +2,12 @@
 
 import os
 import uuid
-from datetime import date, timedelta
+from datetime import UTC, date, timedelta
 from pathlib import Path
 
 import httpx
 import pytest
 from langgraph.checkpoint.postgres import PostgresSaver
-from sqlalchemy import create_engine, delete, select, text
-from sqlalchemy.orm import Session, sessionmaker
-
 from retailops.agents.graph import GRAPH_VERSION, CheckpointedGraph, build_graph
 from retailops.application.budget import RunBudget
 from retailops.application.coordinator import execute_run
@@ -19,11 +16,13 @@ from retailops.application.memory import MemoryService
 from retailops.application.planning import Planner
 from retailops.application.run_worker import run_dispatch_once
 from retailops.domain.fixtures import load_fixtures
-from retailops.infrastructure.app_models import AppBase, DispatchJobRow, RunRow
+from retailops.infrastructure.app_models import AppBase, RunRow
 from retailops.infrastructure.erp_client import HttpErpClient
 from retailops.infrastructure.seed import seed_users
 from retailops.providers.fake import FakeProvider
 from retailops.tools.gateway import ToolGateway
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import Session, sessionmaker
 
 pytestmark = pytest.mark.integration
 
@@ -36,20 +35,55 @@ STOCK = {"IST-001": 2, "IST-002": 100, "IST-003": 5, "ANK-001": 80}
 def fake_erp_handler(request: httpx.Request) -> httpx.Response:
     path, params = request.url.path, request.url.params
     if path == "/erp/stores":
-        return httpx.Response(200, json=[{"store_id": s, "region": r, "name": s, "timezone": "Europe/Istanbul"} for s, r in REGIONS.items()])
+        return httpx.Response(
+            200,
+            json=[
+                {"store_id": s, "region": r, "name": s, "timezone": "Europe/Istanbul"}
+                for s, r in REGIONS.items()
+            ],
+        )
     if path.startswith("/erp/stores/"):
         sid = path.rsplit("/", 1)[-1]
-        return httpx.Response(200, json={"store_id": sid, "region": REGIONS[sid], "name": sid, "timezone": "Europe/Istanbul"})
+        return httpx.Response(
+            200,
+            json={
+                "store_id": sid,
+                "region": REGIONS[sid],
+                "name": sid,
+                "timezone": "Europe/Istanbul",
+            },
+        )
     if path == "/erp/inventory":
-        return httpx.Response(200, json=[
-            {"store_id": s, "region": REGIONS[s], "sku": params["sku"], "available_units": STOCK[s], "inventory_version": 1, "as_of": "2026-12-07T09:00:00Z"}
-            for s in params["store_ids"].split(",")
-        ])
+        return httpx.Response(
+            200,
+            json=[
+                {
+                    "store_id": s,
+                    "region": REGIONS[s],
+                    "sku": params["sku"],
+                    "available_units": STOCK[s],
+                    "inventory_version": 1,
+                    "as_of": "2026-12-07T09:00:00Z",
+                }
+                for s in params["store_ids"].split(",")
+            ],
+        )
     if path == "/erp/sales":
-        start, end = date.fromisoformat(params["start"]), date.fromisoformat(params["end"])
+        start, end = (
+            date.fromisoformat(params["start"]),
+            date.fromisoformat(params["end"]),
+        )
         rows, day = [], start
         while day <= end:
-            rows.append({"store_id": params["store_id"], "sku": params.get("sku", "SKU-1042"), "business_date": day.isoformat(), "units": 4, "net_sales_minor": 40000})
+            rows.append(
+                {
+                    "store_id": params["store_id"],
+                    "sku": params.get("sku", "SKU-1042"),
+                    "business_date": day.isoformat(),
+                    "units": 4,
+                    "net_sales_minor": 40000,
+                }
+            )
             day += timedelta(days=1)
         return httpx.Response(200, json=rows)
     return httpx.Response(404, json={"code": "NOT_FOUND"})
@@ -76,11 +110,15 @@ def env():
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
         conn.execute(text(f"DROP SCHEMA IF EXISTS {SCHEMA} CASCADE"))
         conn.execute(text(f"CREATE SCHEMA {SCHEMA}"))
-    scoped = create_engine(url, connect_args={"options": f"-csearch_path={SCHEMA},public"})
+    scoped = create_engine(
+        url, connect_args={"options": f"-csearch_path={SCHEMA},public"}
+    )
     AppBase.metadata.create_all(scoped, checkfirst=False)
     factory = sessionmaker(bind=scoped, expire_on_commit=False)
     with Session(scoped) as session:
-        seed_users(session, load_fixtures(ROOT / "fixtures" / "retail").users, "pw-test")
+        seed_users(
+            session, load_fixtures(ROOT / "fixtures" / "retail").users, "pw-test"
+        )
         session.commit()
     yield factory, url
     with admin.begin() as conn:
@@ -90,15 +128,27 @@ def env():
 
 
 def _graph(checkpointer=None, graph_version: str = GRAPH_VERSION):
-    erp = HttpErpClient("http://erp.test", transport=httpx.MockTransport(fake_erp_handler))
+    erp = HttpErpClient(
+        "http://erp.test", transport=httpx.MockTransport(fake_erp_handler)
+    )
     gateway = ToolGateway(erp_client=erp)
-    provider = FakeProvider(responses=[
-        {"schema_version": 1, "intent": "inventory", "steps": ["inventory"], "summary": "t"}
-    ])
+    provider = FakeProvider(
+        responses=[
+            {
+                "schema_version": 1,
+                "intent": "inventory",
+                "steps": ["inventory"],
+                "summary": "t",
+            }
+        ]
+    )
     planner = Planner(provider=provider, budget=RunBudget())
     return build_graph(
-        gateway=gateway, erp_client=erp, planner=planner,
-        checkpointer=checkpointer, graph_version=graph_version,
+        gateway=gateway,
+        erp_client=erp,
+        planner=planner,
+        checkpointer=checkpointer,
+        graph_version=graph_version,
     )
 
 
@@ -113,8 +163,11 @@ def test_checkpoint_survives_new_graph_instance(env) -> None:
             outcome = execute_run(
                 graph,
                 request_text="Inventory risk for SKU-1042 at IST-001",
-                actor_id="analyst-ist", role="analyst",
-                regions=frozenset({"IST"}), run_id=run_id, trace_id=run_id,
+                actor_id="analyst-ist",
+                role="analyst",
+                regions=frozenset({"IST"}),
+                run_id=run_id,
+                trace_id=run_id,
             )
             assert outcome.status == "COMPLETED"
             assert outcome.state.get("graph_version") == GRAPH_VERSION
@@ -132,7 +185,9 @@ def test_checkpoint_survives_new_graph_instance(env) -> None:
         with admin.begin() as conn:
             for table in ("checkpoints", "checkpoint_writes", "checkpoint_blobs"):
                 try:
-                    conn.execute(text(f"DELETE FROM {table} WHERE thread_id = :t"), {"t": run_id})
+                    conn.execute(
+                        text(f"DELETE FROM {table} WHERE thread_id = :t"), {"t": run_id}
+                    )
                 except Exception:
                     conn.rollback()
         admin.dispose()
@@ -151,8 +206,11 @@ def test_incompatible_graph_version_detected(env) -> None:
             execute_run(
                 graph,
                 request_text="Inventory risk for SKU-1042 at IST-001",
-                actor_id="analyst-ist", role="analyst",
-                regions=frozenset({"IST"}), run_id=run_id, trace_id=run_id,
+                actor_id="analyst-ist",
+                role="analyst",
+                regions=frozenset({"IST"}),
+                run_id=run_id,
+                trace_id=run_id,
             )
             state = graph.get_state(config)
             assert state.values.get("graph_version") == "graph-v999"
@@ -164,7 +222,9 @@ def test_incompatible_graph_version_detected(env) -> None:
         with admin.begin() as conn:
             for table in ("checkpoints", "checkpoint_writes", "checkpoint_blobs"):
                 try:
-                    conn.execute(text(f"DELETE FROM {table} WHERE thread_id = :t"), {"t": run_id})
+                    conn.execute(
+                        text(f"DELETE FROM {table} WHERE thread_id = :t"), {"t": run_id}
+                    )
                 except Exception:
                     conn.rollback()
         admin.dispose()
@@ -172,12 +232,29 @@ def test_incompatible_graph_version_detected(env) -> None:
 
 def test_memory_isolation_stale_and_purge(env) -> None:
     factory, _ = env
-    from datetime import datetime, timezone
+    from datetime import datetime
 
-    now = datetime(2026, 12, 9, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 9, tzinfo=UTC)
+    with factory() as session:
+        session.add(
+            RunRow(
+                run_id="run_1",
+                actor_id="analyst-ist",
+                status="COMPLETED",
+                normalized_request="seeded run for memory test",
+                state_version=1,
+            )
+        )
+        session.commit()
     memory = MemoryService(factory)
 
-    memory.record_episode("analyst-ist", run_id="run_1", reference_id="ev_1", summary="completed inventory review", now=now)
+    memory.record_episode(
+        "analyst-ist",
+        run_id="run_1",
+        reference_id="ev_1",
+        summary="completed inventory review",
+        now=now,
+    )
     memory.append_session_summary("analyst-ist", "prefers IST scope", now=now)
 
     mine = memory.list_episodes("analyst-ist", now=now)
@@ -200,9 +277,12 @@ def test_worker_with_checkpointer_completes_run(env) -> None:
     run_id = f"run_wck_{uuid.uuid4().hex[:8]}"
     with factory() as session:
         run = RunRow(
-            run_id=run_id, actor_id="analyst-ist", status="PENDING",
+            run_id=run_id,
+            actor_id="analyst-ist",
+            status="PENDING",
             normalized_request="Inventory risk for SKU-1042 at IST-001",
-            client_idempotency_key=f"key-{run_id}", state_version=1,
+            client_idempotency_key=f"key-{run_id}",
+            state_version=1,
         )
         session.add(run)
         session.flush()
@@ -215,7 +295,9 @@ def test_worker_with_checkpointer_completes_run(env) -> None:
         return CheckpointedGraph(saver_cm, lambda saver: _graph(checkpointer=saver))
 
     try:
-        result = run_dispatch_once(factory, job_id=job_id, worker_id="w-ckpt", graph_factory=graph_factory)
+        result = run_dispatch_once(
+            factory, job_id=job_id, worker_id="w-ckpt", graph_factory=graph_factory
+        )
         assert result.status == "COMPLETED"
         with factory() as session:
             run = session.get(RunRow, run_id)
@@ -228,7 +310,9 @@ def test_worker_with_checkpointer_completes_run(env) -> None:
         with admin.begin() as conn:
             for table in ("checkpoints", "checkpoint_writes", "checkpoint_blobs"):
                 try:
-                    conn.execute(text(f"DELETE FROM {table} WHERE thread_id = :t"), {"t": run_id})
+                    conn.execute(
+                        text(f"DELETE FROM {table} WHERE thread_id = :t"), {"t": run_id}
+                    )
                 except Exception:
                     conn.rollback()
         admin.dispose()
