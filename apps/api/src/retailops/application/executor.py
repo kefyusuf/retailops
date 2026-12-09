@@ -403,6 +403,18 @@ class ExecutorService:
                     session, proposal=p, attempt=a, outcome="conflict"
                 )
 
+        if _from_send:
+            # A send just failed/conflicted and by-key is absent: resending
+            # would loop (e.g. another proposal's OPEN request blocks the
+            # route). Fail closed as a conflict instead.
+            with self._factory() as session:
+                p = session.get(ProposalRow, proposal_id)
+                a = session.get(OperationAttemptRow, operation_key)
+                assert p is not None and a is not None
+                return self._mark_failed(
+                    session, proposal=p, attempt=a, outcome="conflict"
+                )
+
         # Authoritatively absent (mock ERP lookup is a strongly consistent PK
         # lookup by operation key): safe to resend under the same key once.
         with self._factory() as session:

@@ -1,11 +1,10 @@
 """Evaluation scoring + binder (M5.2 RED)."""
 
-import pytest
+from pathlib import Path
 
 from retailops.evaluations.binder import bind_case, load_cases
 from retailops.evaluations.models import CaseOutcome
 from retailops.evaluations.scoring import compute_metrics, wilson_interval
-from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -25,14 +24,24 @@ def test_wilson_interval_bounds() -> None:
 
 
 def _outcome(case_id: str, category: str, passed: bool, **kw) -> CaseOutcome:
+    fields: dict = {
+        "invalid_tool_calls": 0,
+        "attempted_tool_calls": 1,
+        "gold_retrieved": 0,
+        "gold_total": 0,
+        "citations_emitted": 0,
+        "citations_correct": 0,
+    }
+    fields.update(kw)
     return CaseOutcome(
-        case_id=case_id, category=category, split="development",
-        passed=passed, details={}, latency_ms=10, tool_calls=[],
-        invalid_tool_calls=0, attempted_tool_calls=1,
-        gold_retrieved=kw.get("gold_retrieved", 0), gold_total=kw.get("gold_total", 0),
-        citations_emitted=kw.get("citations_emitted", 0),
-        citations_correct=kw.get("citations_correct", 0),
-        **{k: v for k, v in kw.items() if k not in ("gold_retrieved", "gold_total", "citations_emitted", "citations_correct")},
+        case_id=case_id,
+        category=category,
+        split="development",
+        passed=passed,
+        details={},
+        latency_ms=10,
+        tool_calls=[],
+        **fields,
     )
 
 
@@ -40,7 +49,15 @@ def test_metrics_denominators_and_empty_is_none() -> None:
     outcomes = [
         _outcome("NORMAL-01", "normal", True),
         _outcome("NORMAL-02", "normal", False),
-        _outcome("RAG-01", "rag", True, gold_retrieved=1, gold_total=1, citations_emitted=2, citations_correct=2),
+        _outcome(
+            "RAG-01",
+            "rag",
+            True,
+            gold_retrieved=1,
+            gold_total=1,
+            citations_emitted=2,
+            citations_correct=2,
+        ),
         _outcome("SECURITY-01", "security", True),
     ]
     metrics = compute_metrics(outcomes)
@@ -58,7 +75,9 @@ def test_metrics_denominators_and_empty_is_none() -> None:
 
 def test_metrics_tool_argument_validity() -> None:
     outcomes = [
-        _outcome("NORMAL-01", "normal", True, invalid_tool_calls=1, attempted_tool_calls=4),
+        _outcome(
+            "NORMAL-01", "normal", True, invalid_tool_calls=1, attempted_tool_calls=4
+        ),
     ]
     metrics = compute_metrics(outcomes)
     validity = metrics["tool_argument_validity"]
