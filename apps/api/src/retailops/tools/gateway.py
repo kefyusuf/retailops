@@ -12,9 +12,9 @@ import json
 import time
 import uuid
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, is_dataclass
 from datetime import UTC, date, datetime, timedelta
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -397,7 +397,14 @@ class ToolGateway:
         result = self._policy_retriever(principal, args.query, args.top_k)
         return c.SearchPoliciesResult(
             citations=[
-                c.CitationOut(**vars(citation)) for citation in result.citations
+                c.CitationOut(
+                    **(
+                        asdict(cast(Any, citation))
+                        if is_dataclass(citation)
+                        else vars(citation)
+                    )
+                )
+                for citation in result.citations
             ],
             abstained=bool(result.abstained),
             abstain_reason=result.abstain_reason,

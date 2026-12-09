@@ -14,6 +14,11 @@ from typing import Any
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
 
+from retailops.application.approvals import (
+    ApprovalError,
+    ProposalPayload,
+    create_proposal,
+)
 from retailops.application.checkpoint_guard import (
     CURRENT_GRAPH_VERSION,
     assert_checkpoint_compatible,
@@ -33,6 +38,7 @@ from retailops.application.memory import (
 from retailops.application.principal import Principal
 from retailops.infrastructure.app_models import (
     DispatchJobRow,
+    ProposalRow,
     RunRow,
     UserRegionRow,
     UserRow,
@@ -56,6 +62,7 @@ def run_dispatch_once(
     graph_factory: Callable[[Principal], Any],
     now: datetime | None = None,
     lease_seconds: int = 30,
+    store_region_resolver: Callable[[str], str | None] | None = None,
 ) -> DispatchResult:
     moment = now or datetime.now(UTC)
     with session_factory() as session:
@@ -91,6 +98,11 @@ def run_dispatch_once(
         principal = Principal(user_id=user.user_id, role=user.role, regions=regions)  # type: ignore[arg-type]
         expected_version = run.state_version
         request_text = run.normalized_request
+        approved_proposal = session.scalars(
+            select(ProposalRow)
+            .where(ProposalRow.run_id == run_id, ProposalRow.status == "APPROVED")
+            .order_by(ProposalRow.created_at.desc())
+        ).first()
 
         append_event(session, run_id, "RUN_STARTED", {"status": "RUNNING"})
         session.commit()
@@ -148,12 +160,84 @@ def run_dispatch_once(
             session.rollback()
             return DispatchResult("STALE_LEASE", run_id=run_id, outcome=outcome.outcome)
 
+        # Approval gate (M4.1): first pass creates a proposal and waits;
+        # an approved resume revalidates versions and terminates as approved.
+        candidate = next(
+            (f for f in outcome.findings if f.get("type") == "proposal_candidate"),
+            None,
+        )
+        policy_decision = next(
+            (f for f in outcome.findings if f.get("type") == "policy_decision"),
+            None,
+        )
+        final_status = outcome.status
+        final_outcome: str | None = outcome.outcome
+        waiting_proposal_id: str | None = None
+        if approved_proposal is not None:
+            approved_payload = approved_proposal.payload
+            if (
+                candidate is None
+                or candidate.get("sku") != approved_payload.get("sku")
+                or candidate.get("source_store_id")
+                != approved_payload.get("source_store_id")
+                or candidate.get("target_store_id")
+                != approved_payload.get("target_store_id")
+                or candidate.get("suggested_quantity")
+                != approved_payload.get("quantity")
+                or candidate.get("source_inventory_version")
+                != approved_payload.get("source_inventory_version")
+                or candidate.get("target_inventory_version")
+                != approved_payload.get("target_inventory_version")
+            ):
+                approved_proposal.status = "SUPERSEDED"
+                session.flush()
+                final_status, final_outcome = "FAILED", "stale_proposal"
+            else:
+                final_outcome = "approved"
+        elif (
+            outcome.status == "COMPLETED"
+            and candidate is not None
+            and policy_decision is not None
+            and policy_decision.get("decision") == "eligible_for_approval"
+            and store_region_resolver is not None
+        ):
+            try:
+                record = create_proposal(
+                    session,
+                    run_id=run_id,
+                    proposer=principal,
+                    payload=ProposalPayload(
+                        schema_version=1,
+                        sku=str(candidate["sku"]),
+                        source_store_id=str(candidate["source_store_id"]),
+                        target_store_id=str(candidate["target_store_id"]),
+                        quantity=int(candidate["suggested_quantity"]),
+                        source_inventory_version=int(
+                            candidate["source_inventory_version"]
+                        ),
+                        target_inventory_version=int(
+                            candidate["target_inventory_version"]
+                        ),
+                        policy_version=str(policy_decision["rule_version"]),
+                    ),
+                    store_region_resolver=store_region_resolver,
+                    citations=list(policy_decision.get("citation_ids") or []),
+                    now=moment,
+                )
+                waiting_proposal_id = record.proposal_id
+                final_status, final_outcome = "WAITING_FOR_APPROVAL", None
+            except ApprovalError as exc:
+                outcome.findings.append(
+                    {"type": "error", "code": exc.code, "detail": exc.detail}
+                )
+                final_status, final_outcome = "FAILED", "failed"
+
         updated: Any = session.execute(
             update(RunRow)
             .where(RunRow.run_id == run_id, RunRow.state_version == expected_version)
             .values(
-                status=outcome.status,
-                outcome=outcome.outcome,
+                status=final_status,
+                outcome=final_outcome,
                 state_version=expected_version + 1,
                 graph_version=outcome.state.get("graph_version", CURRENT_GRAPH_VERSION),
             )
@@ -173,26 +257,36 @@ def run_dispatch_once(
                 observed_at=moment,
             )
         # Memory references (never authority): episode + session summary.
-        record_episode_in_session(
-            session,
-            principal.user_id,
-            run_id=run_id,
-            reference_id=run_id,
-            summary=f"Run {outcome.status}/{outcome.outcome}",
-            now=moment,
-        )
-        append_session_summary_in_session(
-            session,
-            principal.user_id,
-            f"Run {run_id}: {outcome.outcome}",
-            now=moment,
-        )
-        append_event(
-            session,
-            run_id,
-            "RUN_COMPLETED" if outcome.status == "COMPLETED" else "RUN_FAILED",
-            {"status": outcome.status, "outcome": outcome.outcome},
-        )
+        # Skipped while waiting for approval (run is not terminal yet).
+        if waiting_proposal_id is None:
+            record_episode_in_session(
+                session,
+                principal.user_id,
+                run_id=run_id,
+                reference_id=run_id,
+                summary=f"Run {final_status}/{final_outcome}",
+                now=moment,
+            )
+            append_session_summary_in_session(
+                session,
+                principal.user_id,
+                f"Run {run_id}: {final_outcome}",
+                now=moment,
+            )
+        if waiting_proposal_id is not None:
+            append_event(
+                session,
+                run_id,
+                "APPROVAL_REQUESTED",
+                {"proposal_id": waiting_proposal_id},
+            )
+        else:
+            append_event(
+                session,
+                run_id,
+                "RUN_COMPLETED" if final_status == "COMPLETED" else "RUN_FAILED",
+                {"status": final_status, "outcome": final_outcome},
+            )
         completed = complete_dispatch(
             session, job_id, worker_id=worker_id, fence=fence, now=moment
         )
@@ -200,7 +294,9 @@ def run_dispatch_once(
             session.rollback()
             return DispatchResult("STALE_LEASE", run_id=run_id, outcome=outcome.outcome)
         return DispatchResult(
-            "COMPLETED" if outcome.status == "COMPLETED" else "FAILED",
+            "COMPLETED"
+            if final_status in {"COMPLETED", "WAITING_FOR_APPROVAL"}
+            else "FAILED",
             run_id=run_id,
-            outcome=outcome.outcome,
+            outcome=final_outcome,
         )

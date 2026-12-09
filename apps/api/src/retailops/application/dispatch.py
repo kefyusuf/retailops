@@ -165,6 +165,17 @@ def append_event(
     return event
 
 
+def _hashable(value: Any) -> Any:
+    """Float-safe copy for evidence content hashing (approval digests stay strict)."""
+    if isinstance(value, float):
+        return str(value)
+    if isinstance(value, dict):
+        return {k: _hashable(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_hashable(v) for v in value]
+    return value
+
+
 def record_evidence(
     session: Session,
     *,
@@ -181,7 +192,7 @@ def record_evidence(
         run_id=run_id,
         source_type=source_type,
         source_id=source_id,
-        content_sha256=digest_payload(payload),
+        content_sha256=digest_payload(_hashable(payload)),
         scope=scope,
         locator=locator,
         payload=payload,

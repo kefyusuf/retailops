@@ -18,6 +18,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
+from retailops.api.approvals import router as approvals_router
 from retailops.api.auth import router as auth_router
 from retailops.api.documents import router as documents_router
 from retailops.api.health import router as health_router
@@ -97,4 +98,5 @@ def create_app(
     app.include_router(auth_router)
     app.include_router(runs_router)
     app.include_router(documents_router)
+    app.include_router(approvals_router)
     return app

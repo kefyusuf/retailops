@@ -124,9 +124,11 @@
     "id": "M4.1",
     "title": "Policy gate and approval",
     "depends_on": "M3.3",
-    "status": "NOT_STARTED",
-    "evidence": [],
-    "owner_acceptance": null
+    "status": "VERIFIED",
+    "evidence": [
+      "planning/evidence-M4.1-2026-12-09.md"
+    ],
+    "owner_acceptance": "2026-12-09"
   },
   {
     "id": "M4.2",

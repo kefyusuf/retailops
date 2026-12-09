@@ -51,7 +51,9 @@ def _build_graph_for_principal(
     settings: Settings, principal: Principal, session_factory: Any = None
 ) -> Any:
     from retailops.agents.graph import build_graph
-    from retailops.infrastructure.erp_client import HttpErpClient
+    from retailops.infrastructure.erp_client import (
+        HttpErpClient,
+    )
     from retailops.providers.factory import get_provider
     from retailops.rag.ingestion import default_profile
     from retailops.rag.retrieval import RetrievalService
@@ -98,6 +100,7 @@ def execute_run_task(run_id: str, generation: int) -> dict[str, Any]:
 
     from retailops.application.run_worker import run_dispatch_once
     from retailops.infrastructure.app_models import DispatchJobRow
+    from retailops.infrastructure.erp_client import make_store_region_resolver
 
     settings = Settings()
     if settings.database_url is None:
@@ -126,5 +129,6 @@ def execute_run_task(run_id: str, generation: int) -> dict[str, Any]:
         graph_factory=lambda principal: _build_graph_for_principal(
             settings, principal, factory
         ),
+        store_region_resolver=make_store_region_resolver(settings.mock_erp_url),
     )
     return {"status": result.status, "run_id": result.run_id, "outcome": result.outcome}
