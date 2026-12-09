@@ -161,6 +161,43 @@ def test_transfer_plan_produces_candidate_without_write() -> None:
     assert not any(c.startswith("create_") for c in outcome.tool_calls)
 
 
+def test_policy_node_with_retriever_returns_evidence() -> None:
+    from types import SimpleNamespace
+
+    def fake_retriever(principal, query, top_k):
+        return SimpleNamespace(
+            abstained=False,
+            abstain_reason=None,
+            citations=[
+                SimpleNamespace(
+                    document_id="POL-TRANSFER",
+                    policy_key="stock-transfer",
+                    revision=1,
+                    chunk_id="POL-TRANSFER-r1-c0",
+                    heading_path="Policy > Rules",
+                    anchor="L3-L5",
+                    excerpt="Limit each request to 50 units.",
+                    content_sha256="a" * 64,
+                    score=0.05,
+                    rank=1,
+                )
+            ],
+        )
+
+    erp = HttpErpClient(
+        "http://erp.test", transport=httpx.MockTransport(fake_erp_handler)
+    )
+    gateway = ToolGateway(erp_client=erp, policy_retriever=fake_retriever)
+    provider = FakeProvider(responses=[plan("policy", ["policy"])])
+    planner = Planner(provider=provider, budget=RunBudget())
+    graph = build_graph(gateway=gateway, erp_client=erp, planner=planner)
+    outcome = run(graph, "What is the transfer policy for SKU-1042?")
+    assert outcome.status == "COMPLETED"
+    assert outcome.outcome == "completed"
+    evidence = [f for f in outcome.findings if f["type"] == "policy_evidence"]
+    assert evidence and evidence[0]["citations"][0]["document_id"] == "POL-TRANSFER"
+
+
 def test_budget_exhaustion_fails_run() -> None:
     budget = RunBudget(max_tool_attempts=0)
     graph = make_graph([plan("inventory", ["inventory"])], budget=budget)
