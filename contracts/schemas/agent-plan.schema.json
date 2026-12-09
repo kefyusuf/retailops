@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "agent-plan",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "intent": {
+      "enum": [
+        "inventory",
+        "sales",
+        "transfer",
+        "policy",
+        "clarify",
+        "unsupported"
+      ]
+    },
+    "steps": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "enum": [
+          "inventory",
+          "sales",
+          "policy"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 500
+    }
+  },
+  "required": [
+    "schema_version",
+    "intent",
+    "steps",
+    "summary"
+  ]
+}

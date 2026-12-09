@@ -1,0 +1,14 @@
+[
+  {
+    "order_id": "ORD-001",
+    "store_id": "IST-001",
+    "status": "SHIPPED",
+    "updated_at": "2026-12-06T12:00:00Z"
+  },
+  {
+    "order_id": "ORD-002",
+    "store_id": "ANK-001",
+    "status": "PENDING",
+    "updated_at": "2026-12-06T12:00:00Z"
+  }
+]

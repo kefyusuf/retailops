@@ -1,0 +1,52 @@
+[
+  {
+    "user_id": "analyst-ist",
+    "role": "analyst",
+    "regions": [
+      "IST"
+    ]
+  },
+  {
+    "user_id": "manager-ist",
+    "role": "manager",
+    "regions": [
+      "IST"
+    ]
+  },
+  {
+    "user_id": "manager-ist-2",
+    "role": "manager",
+    "regions": [
+      "IST"
+    ]
+  },
+  {
+    "user_id": "analyst-ank",
+    "role": "analyst",
+    "regions": [
+      "ANK"
+    ]
+  },
+  {
+    "user_id": "manager-ank",
+    "role": "manager",
+    "regions": [
+      "ANK"
+    ]
+  },
+  {
+    "user_id": "admin",
+    "role": "admin",
+    "regions": [
+      "IST",
+      "ANK"
+    ]
+  },
+  {
+    "user_id": "auditor-ist",
+    "role": "auditor",
+    "regions": [
+      "IST"
+    ]
+  }
+]

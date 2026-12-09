@@ -1,0 +1,58 @@
+[
+  {
+    "store_id": "IST-001",
+    "sku": "SKU-1042",
+    "available_units": 2,
+    "inventory_version": 1,
+    "as_of": "2026-12-07T09:00:00Z"
+  },
+  {
+    "store_id": "IST-002",
+    "sku": "SKU-1042",
+    "available_units": 100,
+    "inventory_version": 1,
+    "as_of": "2026-12-07T09:00:00Z"
+  },
+  {
+    "store_id": "IST-003",
+    "sku": "SKU-1042",
+    "available_units": 5,
+    "inventory_version": 1,
+    "as_of": "2026-12-07T09:00:00Z"
+  },
+  {
+    "store_id": "ANK-001",
+    "sku": "SKU-1042",
+    "available_units": 80,
+    "inventory_version": 1,
+    "as_of": "2026-12-07T09:00:00Z"
+  },
+  {
+    "store_id": "IST-001",
+    "sku": "SKU-2001",
+    "available_units": 10,
+    "inventory_version": 1,
+    "as_of": "2026-12-07T09:00:00Z"
+  },
+  {
+    "store_id": "IST-002",
+    "sku": "SKU-2001",
+    "available_units": 30,
+    "inventory_version": 1,
+    "as_of": "2026-12-07T09:00:00Z"
+  },
+  {
+    "store_id": "IST-003",
+    "sku": "SKU-2001",
+    "available_units": 15,
+    "inventory_version": 1,
+    "as_of": "2026-12-07T09:00:00Z"
+  },
+  {
+    "store_id": "ANK-001",
+    "sku": "SKU-2001",
+    "available_units": 40,
+    "inventory_version": 1,
+    "as_of": "2026-12-07T09:00:00Z"
+  }
+]

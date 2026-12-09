@@ -1,0 +1,77 @@
+# RetailOps AI — core local stack (M0.3). Loopback-only; demo credentials below are
+# local placeholders overridable via the git-ignored .env (see .env.example).
+# Migrations are run explicitly (never auto-run by every replica):
+#   docker compose exec -T api alembic upgrade head
+name: retailops
+
+services:
+  postgres:
+    image: pgvector/pgvector:1.0.0-pg18-trixie@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-retailops}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-local-demo-only}
+      POSTGRES_DB: ${POSTGRES_DB:-retailops}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # PostgreSQL 18+ images expect the mount at /var/lib/postgresql (data in a
+      # versioned subdirectory), not directly at .../data.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+
+  redis:
+    image: redis:8.8.6@sha256:4fb35a1fc33647cd0079c451d700f9207dde8c0fcad590ec40c924ecf22aaf2c
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      RETAILOPS_ENVIRONMENT: local
+      RETAILOPS_HOST: 0.0.0.0
+      RETAILOPS_PORT: "8000"
+      RETAILOPS_LOG_LEVEL: INFO
+      RETAILOPS_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-retailops}:${POSTGRES_PASSWORD:-change-me-local-demo-only}@postgres:5432/${POSTGRES_DB:-retailops}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+
+volumes:
+  pgdata:

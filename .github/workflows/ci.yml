@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deterministic:
+    name: Deterministic checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Install locked dependencies (Python from .python-version)
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Format check
+        run: uv run ruff format --check .
+
+      - name: Type check
+        run: uv run mypy apps/api/src
+
+      - name: Deterministic tests
+        run: uv run pytest -m "not live and not integration and not e2e" -q
+
+  integration:
+    name: Database smoke (PostgreSQL + pgvector)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:1.0.0-pg18-trixie@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d
+        env:
+          # Ephemeral CI-only credentials for the throwaway service container.
+          POSTGRES_USER: retailops
+          POSTGRES_PASSWORD: retailops-ci-local
+          POSTGRES_DB: retailops
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U retailops -d retailops"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    env:
+      RETAILOPS_DATABASE_URL: postgresql+psycopg://retailops:retailops-ci-local@127.0.0.1:5432/retailops
+      TEST_DATABASE_URL: postgresql://retailops:retailops-ci-local@127.0.0.1:5432/retailops
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Install locked dependencies (Python from .python-version)
+        run: uv sync --locked
+
+      - name: Apply initial migration
+        run: uv run alembic upgrade head
+
+      - name: Database integration tests
+        run: uv run pytest -m integration -q

@@ -1,0 +1,177 @@
+[
+  {
+    "id": "M0.1",
+    "title": "Ratify architecture and dependency matrix",
+    "depends_on": null,
+    "status": "VERIFIED",
+    "evidence": [
+      "docs/COMPATIBILITY-MATRIX.md",
+      "planning/evidence-M0.1-2026-12-09.md"
+    ],
+    "owner_acceptance": "2026-12-09"
+  },
+  {
+    "id": "M0.2",
+    "title": "Bootstrap API and quality toolchain",
+    "depends_on": "M0.1",
+    "status": "VERIFIED",
+    "evidence": [
+      "planning/evidence-M0.2-2026-12-09.md"
+    ],
+    "owner_acceptance": "2026-12-09"
+  },
+  {
+    "id": "M0.3",
+    "title": "Compose and CI foundation",
+    "depends_on": "M0.2",
+    "status": "VERIFIED",
+    "evidence": [
+      "planning/evidence-M0.3-2026-12-09.md"
+    ],
+    "owner_acceptance": "2026-12-09"
+  },
+  {
+    "id": "M1.1",
+    "title": "Retail domain and deterministic fixtures",
+    "depends_on": "M0.3",
+    "status": "NOT_STARTED",
+    "evidence": [],
+    "owner_acceptance": null
+  },
+  {
+    "id": "M1.2",
+    "title": "Mock ERP and scoped API",
+    "depends_on": "M1.1",
+    "status": "NOT_STARTED",
+    "evidence": [],
+    "owner_acceptance": null
+  },
+  {
+    "id": "M1.3",
+    "title": "Typed tool gateway",
+    "depends_on": "M1.2",
+    "status": "NOT_STARTED",
+    "evidence": [],
+    "owner_acceptance": null
+  },
+  {
+    "id": "M2.1",
+    "title": "Provider and structured plan",
+    "depends_on": "M1.3",
+    "status": "NOT_STARTED",
+    "evidence": [],
+    "owner_acceptance": null
+  },
+  {
+    "id": "M2.2",
+    "title": "Inventory and sales graph",
+    "depends_on": "M2.1",
+    "status": "NOT_STARTED",
+    "evidence": [],
+    "owner_acceptance": null
+  },
+  {
+    "id": "M2.3",
+    "title": "Durable job dispatch and run events",
+    "depends_on": "M2.2",
+    "status": "NOT_STARTED",
+    "evidence": [],
+    "owner_acceptance": null
+  },
+  {
+    "id": "M3.1",
+    "title": "Document ingestion and versioning",
+    "depends_on": "M2.3",
+    "status": "NOT_STARTED",
+    "evidence": [],
+    "owner_acceptance": null
+  },
+  {
+    "id": "M3.2",
+    "title": "Hybrid retrieval and Policy Agent",
+    "depends_on": "M3.1",
+    "status": "NOT_STARTED",
+    "evidence": [],
+    "owner_acceptance": null
+  },
+  {
+    "id": "M3.3",
+    "title": "Checkpoints and memory lifecycle",
+    "depends_on": "M3.2",
+    "status": "NOT_STARTED",
+    "evidence": [],
+    "owner_acceptance": null
+  },
+  {
+    "id": "M4.1",
+    "title": "Policy gate and approval",
+    "depends_on": "M3.3",
+    "status": "NOT_STARTED",
+    "evidence": [],
+    "owner_acceptance": null
+  },
+  {
+    "id": "M4.2",
+    "title": "Idempotent executor and reconciliation",
+    "depends_on": "M4.1",
+    "status": "NOT_STARTED",
+    "evidence": [],
+    "owner_acceptance": null
+  },
+  {
+    "id": "M4.3",
+    "title": "Adversarial controls and failure matrix",
+    "depends_on": "M4.2",
+    "status": "NOT_STARTED",
+    "evidence": [],
+    "owner_acceptance": null
+  },
+  {
+    "id": "M5.1",
+    "title": "Telemetry and operational metrics",
+    "depends_on": "M4.3",
+    "status": "NOT_STARTED",
+    "evidence": [],
+    "owner_acceptance": null
+  },
+  {
+    "id": "M5.2",
+    "title": "Evaluation harness and baseline",
+    "depends_on": "M5.1",
+    "status": "NOT_STARTED",
+    "evidence": [],
+    "owner_acceptance": null
+  },
+  {
+    "id": "M5.3",
+    "title": "Measure reliability and live evaluation",
+    "depends_on": "M5.2",
+    "status": "NOT_STARTED",
+    "evidence": [],
+    "owner_acceptance": null
+  },
+  {
+    "id": "M6.1",
+    "title": "Operational frontend",
+    "depends_on": "M5.3",
+    "status": "NOT_STARTED",
+    "evidence": [],
+    "owner_acceptance": null
+  },
+  {
+    "id": "M6.2",
+    "title": "End-to-end and deployment",
+    "depends_on": "M6.1",
+    "status": "NOT_STARTED",
+    "evidence": [],
+    "owner_acceptance": null
+  },
+  {
+    "id": "M6.3",
+    "title": "Release and interview package",
+    "depends_on": "M6.2",
+    "status": "NOT_STARTED",
+    "evidence": [],
+    "owner_acceptance": null
+  }
+]

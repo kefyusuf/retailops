@@ -1,0 +1,4 @@
+# Deterministic seed v1
+Synthetic data, fixed as-of 2026-12-07T09:00:00Z; freeze test clock. No real customers or credentials. Previous 2026-11-23..29; current 2026-11-30..12-06. Each combination has all 14 days. Missing/stale/changed inputs in tests are explicit fixture mutations. Seed users require runtime-generated test credentials, no password in files. Inventory is current snapshot, not historical availability series; sales association with current stock is a hypothesis, never causal proof.
+
+Golden examples: IST-001 SKU-1042 previous 56/current 28 units, -50%, coverage 0.5 days. IST-002 SKU-1042 28 current units, coverage 25 days; source reserve 28 and excess 72. Transfer IST-002 -> IST-001 quantity 26 (target desired 28, current 2). IST-001 SKU-2001 zero sales, undefined coverage and relative change. No cross-region transfer. Transfer request does not modify inventory counts.

@@ -1,0 +1,2 @@
+# Draft JSON Schema contracts
+JSON Schema 2020-12 envelopes for plan, evidence and transfer proposal. Structural validation only; application must enforce cross-field route restrictions, actor scope, semantic evidence, canonical digest and business policy. M1/M2 bind schemas to Pydantic models and test parity. The evidence payload has source-specific contracts in TOOL-CONTRACT and RAG-SPECIFICATION; it is deliberately not a complete runtime schema. No schema validation implies authorization.

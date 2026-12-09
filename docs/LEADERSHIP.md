@@ -1,0 +1,6 @@
+# Technical leadership demonstration
+This solo project demonstrates decision quality and delivery process, not actual management of a team. Hypothetical 3–5 engineer ownership: domain/API, agent/RAG, reliability/security, frontend/eval; coordinate via contracts and reviewed PRs. Tech lead owns scope, architecture trade-offs, risk and milestone gates; stakeholders validate synthetic use cases. No fake reviewers or team claims.
+
+Review policy: small PR per work unit; title includes WU ID, summary, alternatives, risks, tests, rollback, evidence. Owner reviews contract changes and release decisions. ADR proposal -> accepted/rejected/superseded with decision owner and date. Code review checklist: idiomatic code, auth/scope, retry side effects, schema changes, observability, test quality, migration/rollback. Weekly demo: current increment, failures, next critical path. Mentoring artifact: explain why deterministic business policy beats model-only authorization; show single-agent comparison and trade-offs.
+
+Interview demo (10–12 min): architecture and scope (2 min); sales/inventory evidence (2); transfer approval and rejection (2); crash/reconcile (2); evaluation and trace report (2); decisions/limitations (1–2). Use actual outputs only. Map role expectations to deliverables in ROLE-MAPPING.md.

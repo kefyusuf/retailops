@@ -1,0 +1,14 @@
+[
+  {
+    "sku": "SKU-1042",
+    "name": "Basic Shirt",
+    "category": "apparel",
+    "unit_price_minor": 10000
+  },
+  {
+    "sku": "SKU-2001",
+    "name": "Denim",
+    "category": "apparel",
+    "unit_price_minor": 20000
+  }
+]

@@ -1,0 +1,2 @@
+# Pull request review
+Work unit / objective / scope exclusions / contract links / changes / alternatives / migration and rollback / security implications / test evidence / known limitations. Reviewer checks: requirements mapped, minimal diff, failure behavior, input validation, access controls, side effects, telemetry redaction, reproducibility. Decision: approve / changes requested / blocked; no invented reviewer or AI attribution.

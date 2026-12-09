@@ -1,0 +1,22 @@
+[
+  {
+    "store_id": "IST-001",
+    "region": "IST",
+    "name": "North"
+  },
+  {
+    "store_id": "IST-002",
+    "region": "IST",
+    "name": "South"
+  },
+  {
+    "store_id": "IST-003",
+    "region": "IST",
+    "name": "West"
+  },
+  {
+    "store_id": "ANK-001",
+    "region": "ANK",
+    "name": "Central"
+  }
+]
