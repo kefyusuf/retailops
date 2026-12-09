@@ -78,6 +78,10 @@ class Planner:
         self._provider = provider
         self._budget = budget
 
+    @property
+    def budget(self) -> RunBudget:
+        return self._budget
+
     def plan(self, request_text: str) -> PlanOutcome:
         prompt = request_text
         last_error: Exception | None = None

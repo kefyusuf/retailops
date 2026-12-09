@@ -74,9 +74,11 @@
     "id": "M2.2",
     "title": "Inventory and sales graph",
     "depends_on": "M2.1",
-    "status": "NOT_STARTED",
-    "evidence": [],
-    "owner_acceptance": null
+    "status": "VERIFIED",
+    "evidence": [
+      "planning/evidence-M2.2-2026-12-09.md"
+    ],
+    "owner_acceptance": "2026-12-09"
   },
   {
     "id": "M2.3",

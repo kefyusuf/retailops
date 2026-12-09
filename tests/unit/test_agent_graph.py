@@ -3,8 +3,6 @@
 from datetime import date, timedelta
 
 import httpx
-import pytest
-
 from retailops.agents.graph import build_graph
 from retailops.application.budget import RunBudget
 from retailops.application.coordinator import execute_run
@@ -21,16 +19,37 @@ def fake_erp_handler(request: httpx.Request) -> httpx.Response:
     path = request.url.path
     params = request.url.params
     if path == "/erp/stores":
-        return httpx.Response(200, json=[{"store_id": s, "region": r, "name": s, "timezone": "Europe/Istanbul"} for s, r in REGIONS.items()])
+        return httpx.Response(
+            200,
+            json=[
+                {"store_id": s, "region": r, "name": s, "timezone": "Europe/Istanbul"}
+                for s, r in REGIONS.items()
+            ],
+        )
     if path.startswith("/erp/stores/"):
         store_id = path.rsplit("/", 1)[-1]
         if store_id not in REGIONS:
             return httpx.Response(404, json={"code": "NOT_FOUND", "detail": "no store"})
-        return httpx.Response(200, json={"store_id": store_id, "region": REGIONS[store_id], "name": store_id, "timezone": "Europe/Istanbul"})
+        return httpx.Response(
+            200,
+            json={
+                "store_id": store_id,
+                "region": REGIONS[store_id],
+                "name": store_id,
+                "timezone": "Europe/Istanbul",
+            },
+        )
     if path == "/erp/inventory":
         sku = params["sku"]
         rows = [
-            {"store_id": s, "region": REGIONS[s], "sku": sku, "available_units": STOCK[s], "inventory_version": 1, "as_of": "2026-12-07T09:00:00Z"}
+            {
+                "store_id": s,
+                "region": REGIONS[s],
+                "sku": sku,
+                "available_units": STOCK[s],
+                "inventory_version": 1,
+                "as_of": "2026-12-07T09:00:00Z",
+            }
             for s in params["store_ids"].split(",")
         ]
         return httpx.Response(200, json=rows)
@@ -41,20 +60,40 @@ def fake_erp_handler(request: httpx.Request) -> httpx.Response:
         day = start
         while day <= end:
             units = 8 if day < date(2026, 11, 30) else 4
-            rows.append({"store_id": params["store_id"], "sku": params.get("sku", "SKU-1042"), "business_date": day.isoformat(), "units": units, "net_sales_minor": units * 10000})
+            rows.append(
+                {
+                    "store_id": params["store_id"],
+                    "sku": params.get("sku", "SKU-1042"),
+                    "business_date": day.isoformat(),
+                    "units": units,
+                    "net_sales_minor": units * 10000,
+                }
+            )
             day += timedelta(days=1)
         return httpx.Response(200, json=rows)
     if path.startswith("/erp/products/"):
-        return httpx.Response(200, json={"sku": "SKU-1042", "name": "Basic Shirt", "category": "apparel", "unit_price_minor": 10000})
+        return httpx.Response(
+            200,
+            json={
+                "sku": "SKU-1042",
+                "name": "Basic Shirt",
+                "category": "apparel",
+                "unit_price_minor": 10000,
+            },
+        )
     return httpx.Response(404, json={"code": "NOT_FOUND", "detail": path})
 
 
 def make_graph(plan_responses: list[dict], budget: RunBudget | None = None):
-    erp = HttpErpClient("http://erp.test", transport=httpx.MockTransport(fake_erp_handler))
+    erp = HttpErpClient(
+        "http://erp.test", transport=httpx.MockTransport(fake_erp_handler)
+    )
     gateway = ToolGateway(erp_client=erp)
     provider = FakeProvider(responses=plan_responses)
     planner = Planner(provider=provider, budget=budget or RunBudget())
-    return build_graph(gateway=gateway, planner=planner, erp_client=erp, budget=budget or RunBudget())
+    return build_graph(
+        gateway=gateway, planner=planner, erp_client=erp, budget=budget or RunBudget()
+    )
 
 
 def run(graph, text: str):
