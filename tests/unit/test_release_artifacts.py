@@ -16,7 +16,9 @@ def test_release_doc_exists_and_states_blockers() -> None:
 
 
 def test_all_work_units_verified_with_evidence_files() -> None:
-    ledger = json.loads((ROOT / "planning" / "work-units.json").read_text(encoding="utf-8"))
+    ledger = json.loads(
+        (ROOT / "planning" / "work-units.json").read_text(encoding="utf-8")
+    )
     assert len(ledger) == 21
     for unit in ledger:
         assert unit["status"] == "VERIFIED", unit["id"]
