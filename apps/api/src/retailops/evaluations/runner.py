@@ -76,7 +76,16 @@ def run_evaluation(
     for case in cases:
         bound = bind_case(case)
         started = time.perf_counter()
-        outcome = executor.execute(bound)
+        try:
+            outcome = executor.execute(bound)
+        except Exception as exc:  # one bad case must not kill the whole report
+            outcome = CaseOutcome(
+                case_id=case.id,
+                category=case.category,
+                split=case.split,
+                passed=False,
+                details={"exception": f"{type(exc).__name__}: {exc}"},
+            )
         outcome.latency_ms = round((time.perf_counter() - started) * 1000, 3)
         outcomes.append(outcome)
     return EvaluationReport(

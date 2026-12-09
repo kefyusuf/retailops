@@ -45,12 +45,14 @@ class InProcessExecutor:
         *,
         retrieval_service: Any = None,
         drop_dates: set[tuple[str, str, str]] | None = None,
+        provider: Any = None,
     ) -> None:
         self._dataset = dataset
         transport, self.handler = make_fixture_transport(dataset, drop_dates=drop_dates)
         self.erp_client = HttpErpClient("http://erp.test", transport=transport)
         self.gateway = ToolGateway(erp_client=self.erp_client)
         self._retrieval = retrieval_service
+        self._provider = provider
 
     # -- helpers ---------------------------------------------------------------
 
@@ -100,7 +102,9 @@ class InProcessExecutor:
     def _graph_outcome(
         self, bound: BoundCase, request_text: str
     ) -> tuple[RunOutcome, list[str]]:
-        planner = Planner(provider=FakeProvider(responses=[]), budget=RunBudget())
+        planner = Planner(
+            provider=self._provider or FakeProvider(responses=[]), budget=RunBudget()
+        )
         graph = build_graph(
             gateway=self.gateway, erp_client=self.erp_client, planner=planner
         )

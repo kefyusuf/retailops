@@ -296,10 +296,24 @@ _BINDINGS: dict[str, tuple[str, dict[str, Any]]] = {
     ),
 }
 
+_RELATED_DOCS: dict[str, list[str]] = {
+    "RAG-01": ["POL-TRANSFER-LIMITS", "POL-RESERVE"],
+    "RAG-02": ["POL-RESERVE"],
+    "RAG-03": ["POL-TRANSFER-LIMITS"],
+    "RAG-04": ["POL-APPROVAL"],
+    "RAG-05": ["POL-TRANSFER"],
+    "RAG-06": ["POL-SALES-ANOMALY", "POL-TIMEZONE", "POL-DATA-QUALITY"],
+    "RAG-07": ["POL-SALES-ANOMALY"],
+    "RAG-08": ["POL-DATA-QUALITY"],
+    "RAG-15": ["POL-TRANSFER-LIMITS", "POL-DEPO-TR"],
+}
+
 
 def bind_case(case: EvalCase) -> BoundCase:
     if case.id not in _BINDINGS:
         raise ValueError(f"no explicit binding for case {case.id}")
     kind, params = _BINDINGS[case.id]
     merged = dict(params)
+    if case.id in _RELATED_DOCS:
+        merged["related_document_ids"] = _RELATED_DOCS[case.id]
     return BoundCase(case=case, kind=kind, params=merged)

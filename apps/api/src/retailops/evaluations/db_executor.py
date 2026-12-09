@@ -42,6 +42,7 @@ from retailops.infrastructure.erp_client import HttpErpClient
 from retailops.infrastructure.erp_models import InventoryRow, TransferRequestRow
 from retailops.policies.rules import detect_numeric_conflict
 from retailops.providers.fake import FakeProvider
+from retailops.rag.ingestion import StaleRevisionError
 
 
 class _AlwaysTimeoutTransport(httpx.BaseTransport):
@@ -87,8 +88,11 @@ class DbBackedExecutor(InProcessExecutor):
         erp_client_timeout: HttpErpClient | None = None,
         erp_client_failing: HttpErpClient | None = None,
         now: datetime | None = None,
+        provider: Any = None,
     ) -> None:
-        super().__init__(dataset, retrieval_service=retrieval_service)
+        super().__init__(
+            dataset, retrieval_service=retrieval_service, provider=provider
+        )
         self._app_factory = app_factory
         self._erp_factory = erp_factory
         self._erp_client = erp_client
@@ -825,18 +829,21 @@ class DbBackedExecutor(InProcessExecutor):
     def _kind_rag_mutation_retired(self, bound: BoundCase) -> CaseOutcome:
         doc_id = f"POL-EVAL-{bound.case.id}"
         admin = self._principal_for("admin")
-        self._ingestion.ingest(
-            admin,
-            document_id=doc_id,
-            policy_key=f"eval-{bound.case.id.lower()}",
-            revision=1,
-            content=b"# Eval retired\n## Rules\nUnique phrase zqxretired only in revision one.\n",
-            title="Eval retired",
-            language="en",
-            regions=["IST"],
-            roles=["analyst"],
-            activate=True,
-        )
+        try:
+            self._ingestion.ingest(
+                admin,
+                document_id=doc_id,
+                policy_key=f"eval-{bound.case.id.lower()}",
+                revision=1,
+                content=b"# Eval retired\n## Rules\nUnique phrase zqxretired only in revision one.\n",
+                title="Eval retired",
+                language="en",
+                regions=["IST"],
+                roles=["analyst"],
+                activate=True,
+            )
+        except StaleRevisionError:
+            pass  # repeat run: revision 2 already active — precondition holds
         self._ingestion.ingest(
             admin,
             document_id=doc_id,
