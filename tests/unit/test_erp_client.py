@@ -4,7 +4,6 @@ import json
 
 import httpx
 import pytest
-
 from retailops.infrastructure.erp_client import ErpError, HttpErpClient
 
 PAYLOAD = {
@@ -25,7 +24,9 @@ def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(404, json={"code": "NOT_FOUND"})
     received = json.loads(request.content)
     if received["quantity"] == 99:
-        return httpx.Response(409, json={"code": "OPERATION_KEY_CONFLICT", "detail": "conflict"})
+        return httpx.Response(
+            409, json={"code": "OPERATION_KEY_CONFLICT", "detail": "conflict"}
+        )
     if received["operation_key"] == "op-dup":
         return httpx.Response(200, json={**CREATED, "deduplicated": True})
     return httpx.Response(201, json=CREATED)
