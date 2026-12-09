@@ -194,9 +194,11 @@
     "id": "M6.2",
     "title": "End-to-end and deployment",
     "depends_on": "M6.1",
-    "status": "NOT_STARTED",
-    "evidence": [],
-    "owner_acceptance": null
+    "status": "VERIFIED",
+    "evidence": [
+      "planning/evidence-M6.2-2026-12-09.md"
+    ],
+    "owner_acceptance": "2026-12-09"
   },
   {
     "id": "M6.3",

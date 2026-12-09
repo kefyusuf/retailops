@@ -250,3 +250,28 @@ def test_budget_exhaustion_fails_run() -> None:
     # tool attempts are reserved by nodes before gateway calls.
     outcome = run(graph, "Inventory risk for SKU-1042 at IST-001")
     assert outcome.status == "FAILED"
+
+
+def test_read_tool_retries_once_on_timeout() -> None:
+    import httpx as _httpx
+
+    calls = {"count": 0}
+
+    def flaky_handler(request):
+        if request.url.path == "/erp/inventory" and calls["count"] == 0:
+            calls["count"] += 1
+            raise _httpx.ConnectTimeout("slow start", request=request)
+        return fake_erp_handler(request)
+
+    erp = HttpErpClient(
+        "http://erp.test", transport=_httpx.MockTransport(flaky_handler)
+    )
+    gateway = ToolGateway(erp_client=erp)
+    planner = Planner(
+        provider=FakeProvider(responses=[plan("inventory", ["inventory"])]),
+        budget=RunBudget(),
+    )
+    graph = build_graph(gateway=gateway, erp_client=erp, planner=planner)
+    outcome = run(graph, "Inventory risk for SKU-1042 at IST-001")
+    assert outcome.status == "COMPLETED"
+    assert outcome.findings and outcome.findings[0]["type"] == "inventory_risk"

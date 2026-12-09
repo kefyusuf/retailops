@@ -12,6 +12,9 @@ RUN uv sync --locked --no-dev --no-editable
 
 FROM python:3.13.15-slim-bookworm@sha256:2325bb286ec344af3e5898cc224b5844e2707ac6e26b1632516fd3edc84a5e26
 RUN groupadd --system appuser && useradd --system --gid appuser appuser
+# Remove build-time-only pip/setuptools/wheel (incl. vendored deps) from runtime.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+RUN python -m pip uninstall -y setuptools wheel pip
 
 WORKDIR /app
 COPY --from=builder /app /app

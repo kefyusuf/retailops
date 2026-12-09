@@ -63,6 +63,63 @@ except Exception:
     pass  # telemetry must never break the worker
 
 
+_SHARED_SAVER: Any = None
+_SHARED_SAVER_CM: Any = None
+
+
+def _setup_saver_once(saver: Any, conninfo: str) -> None:
+    """Run saver DDL once across all forked worker children.
+
+    `setup()` builds indexes CONCURRENTLY; concurrent children deadlock each
+    other on it (observed in practice). An advisory lock serializes setup and
+    the existence check lets every later child skip it entirely.
+    """
+    import psycopg
+
+    with psycopg.connect(conninfo, connect_timeout=10) as conn:
+        conn.execute("SELECT pg_advisory_lock(hashtext('retailops-checkpoint-setup'))")
+        try:
+            expected = len(type(saver).MIGRATIONS) - 1
+            try:
+                row = conn.execute(
+                    "SELECT max(v) FROM checkpoint_migrations"
+                ).fetchone()
+                complete = row is not None and row[0] is not None and row[0] >= expected
+            except Exception:
+                complete = False
+                conn.rollback()
+            if not complete:
+                # Schema is migration-owned (0008); a partial schema here means
+                # migrations were not applied — fail fast instead of running
+                # DDL (concurrent index builds) inside request execution.
+                raise RuntimeError(
+                    "checkpoint schema incomplete: run `alembic upgrade head` "
+                    "before starting the worker"
+                )
+        finally:
+            conn.execute(
+                "SELECT pg_advisory_unlock(hashtext('retailops-checkpoint-setup'))"
+            )
+            conn.commit()
+
+
+def _shared_saver(settings: Settings) -> Any:
+    """Process-shared PostgresSaver (entered + set up once per worker child)."""
+    global _SHARED_SAVER, _SHARED_SAVER_CM
+    if _SHARED_SAVER is None:
+        from langgraph.checkpoint.postgres import PostgresSaver
+
+        assert settings.database_url is not None
+        url = settings.database_url.get_secret_value().replace(
+            "postgresql+psycopg://", "postgresql://", 1
+        )
+        _SHARED_SAVER_CM = PostgresSaver.from_conn_string(url)
+        _SHARED_SAVER = _SHARED_SAVER_CM.__enter__()
+        _setup_saver_once(_SHARED_SAVER, url)
+        _SHARED_SAVER._retailops_setup_done = True
+    return _SHARED_SAVER
+
+
 def _build_graph_for_principal(
     settings: Settings, principal: Principal, session_factory: Any = None
 ) -> Any:
@@ -92,15 +149,10 @@ def _build_graph_for_principal(
     gateway = ToolGateway(erp_client=erp, policy_retriever=retriever)
     planner = Planner(provider=provider, budget=RunBudget())
     if session_factory is not None and settings.database_url is not None:
-        from langgraph.checkpoint.postgres import PostgresSaver
-
         from retailops.agents.graph import CheckpointedGraph
 
-        psycopg_url = settings.database_url.get_secret_value().replace(
-            "postgresql+psycopg://", "postgresql://", 1
-        )
-        return CheckpointedGraph(
-            PostgresSaver.from_conn_string(psycopg_url),
+        return CheckpointedGraph.from_saver(
+            _shared_saver(settings),
             lambda saver: build_graph(
                 gateway=gateway, erp_client=erp, planner=planner, checkpointer=saver
             ),

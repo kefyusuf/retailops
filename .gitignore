@@ -10,3 +10,9 @@ node_modules/
 dist/
 coverage/
 *.log
+
+evaluations/reports/sbom-*.spdx.json
+
+apps/web/test-results/
+
+test-results/

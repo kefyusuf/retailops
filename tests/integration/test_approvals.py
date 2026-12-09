@@ -99,7 +99,10 @@ def env():
 
 
 def _run_with_proposal(
-    factory, proposer: Principal = ANALYST, run_id: str = "run_appr_1"
+    factory,
+    proposer: Principal = ANALYST,
+    run_id: str = "run_appr_1",
+    now: datetime = NOW,
 ):
     with factory() as session:
         run = RunRow(
@@ -119,7 +122,7 @@ def _run_with_proposal(
             payload=payload(),
             store_region_resolver=resolver,
             citations=["chunk-1"],
-            now=NOW,
+            now=now,
         )
         session.commit()
         return proposal.proposal_id, proposal.payload_hash
@@ -468,7 +471,9 @@ def test_worker_gate_waits_then_approved_resume_completes(env) -> None:
 
 
 def test_approvals_api_flow(env) -> None:
-    proposal_id, digest = _run_with_proposal(env, run_id="run_api_1")
+    proposal_id, digest = _run_with_proposal(
+        env, run_id="run_api_1", now=datetime.now(UTC)
+    )
     app = create_app(
         Settings(environment="test", auth_secret="test-auth-secret"),
         session_factory=env,
