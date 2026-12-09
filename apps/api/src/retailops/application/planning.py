@@ -1,8 +1,9 @@
 """Structured supervisor plan: schema, deterministic route validation, one repair."""
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 
+from opentelemetry import trace
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from retailops.application.budget import RunBudget
@@ -74,9 +75,12 @@ def _estimate(text: str) -> int:
 class Planner:
     """Generate a plan with at most one repair attempt and budget checks."""
 
-    def __init__(self, provider: GenerationProvider, budget: RunBudget) -> None:
+    def __init__(
+        self, provider: GenerationProvider, budget: RunBudget, tracer: Any = None
+    ) -> None:
         self._provider = provider
         self._budget = budget
+        self._tracer = tracer or trace.get_tracer(__name__)
 
     @property
     def budget(self) -> RunBudget:
@@ -104,6 +108,15 @@ class Planner:
                     "Return only a plan matching the schema and an allowed route."
                 )
                 continue
+            from retailops.infrastructure.telemetry import record_generation
+
+            record_generation(
+                self._tracer,
+                provider_name=result.provider,
+                model=result.model_id,
+                usage=result.usage,
+                latency_ms=result.latency_ms,
+            )
             usage = result.usage
             if (
                 usage is not None

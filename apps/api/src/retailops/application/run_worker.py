@@ -65,6 +65,7 @@ def run_dispatch_once(
     lease_seconds: int = 30,
     store_region_resolver: Callable[[str], str | None] | None = None,
     executor: Any = None,
+    tracer: Any = None,
 ) -> DispatchResult:
     moment = now or datetime.now(UTC)
     with session_factory() as session:
@@ -130,6 +131,15 @@ def run_dispatch_once(
                     # e.g. "No checkpointer set" on plain compiled graphs.
                 except Exception:
                     pass  # no checkpoint state yet — fresh execution
+                from opentelemetry import trace as _trace
+
+                _run_tracer = tracer or _trace.get_tracer(__name__)
+                _span = stack.enter_context(
+                    _run_tracer.start_as_current_span(
+                        "retailops.run.execute",
+                        attributes={"retailops.run_id": run_id},
+                    )
+                )
                 outcome = execute_run(
                     graph,
                     request_text=request_text,
@@ -139,6 +149,8 @@ def run_dispatch_once(
                     run_id=run_id,
                     trace_id=run_id,
                 )
+                _span.set_attribute("retailops.outcome", outcome.outcome or "")
+                _span.set_attribute("retailops.status", outcome.status)
         except Exception as exc:  # graph construction/execution failure = FAILED run
             outcome = RunOutcome(
                 status="FAILED",

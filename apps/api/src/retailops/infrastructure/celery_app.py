@@ -31,8 +31,14 @@ def make_publisher(settings: Settings, celery_app: Celery | None = None) -> Publ
 
     def publish(run_id: str, generation: int) -> bool:
         try:
+            from retailops.infrastructure.telemetry import inject_trace_context
+
+            carrier: dict[str, str] = {}
+            inject_trace_context(carrier)
             celery_instance.send_task(
-                "retailops.execute_run", args=[run_id, generation]
+                "retailops.execute_run",
+                args=[run_id, generation],
+                headers=carrier or None,
             )
         except Exception:
             return False
@@ -45,6 +51,16 @@ celery_app = make_celery_app(
     os.getenv("RETAILOPS_REDIS_URL", "redis://127.0.0.1:6379/0")
 )
 app = celery_app
+
+try:
+    from retailops.infrastructure.telemetry import setup_global_tracing
+
+    setup_global_tracing(
+        endpoint=os.getenv("RETAILOPS_OTEL_EXPORTER_ENDPOINT") or None,
+        console=os.getenv("RETAILOPS_OTEL_CONSOLE_EXPORTER", "").lower() == "true",
+    )
+except Exception:
+    pass  # telemetry must never break the worker
 
 
 def _build_graph_for_principal(
@@ -92,8 +108,30 @@ def _build_graph_for_principal(
     return build_graph(gateway=gateway, erp_client=erp, planner=planner)
 
 
-@celery_app.task(name="retailops.execute_run")  # type: ignore[untyped-decorator]
-def execute_run_task(run_id: str, generation: int) -> dict[str, Any]:
+_TASK_METER: Any = None
+
+
+def _task_meter(settings: Settings) -> Any:
+    global _TASK_METER
+    if _TASK_METER is None:
+        from retailops.infrastructure.telemetry import make_meter_provider
+
+        _TASK_METER = make_meter_provider(
+            endpoint=settings.otel_exporter_endpoint or None,
+            console=settings.otel_console_exporter,
+        ).get_meter("retailops")
+    return _TASK_METER
+
+
+def _run_with_context(span: Any, fn: Any) -> Any:
+    from opentelemetry import trace as _trace
+
+    with _trace.use_span(span, end_on_exit=False):
+        return fn()
+
+
+@celery_app.task(name="retailops.execute_run", bind=True)  # type: ignore[untyped-decorator]
+def execute_run_task(self: Any, run_id: str, generation: int) -> dict[str, Any]:
     """Execute one dispatch generation; safe to deliver more than once."""
     from sqlalchemy import create_engine, select
     from sqlalchemy.orm import sessionmaker
@@ -126,18 +164,49 @@ def execute_run_task(run_id: str, generation: int) -> dict[str, Any]:
             return {"status": "LEASE_UNAVAILABLE", "run_id": run_id}
         job_id = job.job_id
 
-    result = run_dispatch_once(
-        factory,
-        job_id=job_id,
-        worker_id=f"celery-{os.getpid()}",
-        graph_factory=lambda principal: _build_graph_for_principal(
-            settings, principal, factory
-        ),
-        store_region_resolver=make_store_region_resolver(settings.mock_erp_url),
-        executor=ExecutorService(
-            factory,
-            erp_client=HttpErpClient(settings.mock_erp_url),
-            store_region_resolver=make_store_region_resolver(settings.mock_erp_url),
-        ),
+    import time as _time
+
+    from opentelemetry import trace as _trace
+
+    from retailops.infrastructure.telemetry import (
+        extract_trace_context,
+        record_run_metrics,
     )
+
+    _started = _time.perf_counter()
+    _headers = getattr(getattr(self, "request", None), "headers", None) or {}
+    _ctx = extract_trace_context(dict(_headers)) if _headers else None
+    _parent_span = _trace.get_current_span(_ctx) if _ctx else None
+
+    def _execute() -> Any:
+        return run_dispatch_once(
+            factory,
+            job_id=job_id,
+            worker_id=f"celery-{os.getpid()}",
+            graph_factory=lambda principal: _build_graph_for_principal(
+                settings, principal, factory
+            ),
+            store_region_resolver=make_store_region_resolver(settings.mock_erp_url),
+            executor=ExecutorService(
+                factory,
+                erp_client=HttpErpClient(settings.mock_erp_url),
+                store_region_resolver=make_store_region_resolver(settings.mock_erp_url),
+            ),
+        )
+
+    result = (
+        _execute()
+        if _parent_span is None
+        else _run_with_context(_parent_span, _execute)
+    )
+    try:
+        record_run_metrics(
+            _task_meter(settings),
+            status=result.status,
+            duration_ms=int((_time.perf_counter() - _started) * 1000),
+            tool_calls=0,
+            total_tokens=0,
+        )
+    except Exception:
+        pass  # metrics must never fail execution
     return {"status": result.status, "run_id": result.run_id, "outcome": result.outcome}

@@ -5,9 +5,7 @@ from opentelemetry.sdk.metrics import MeterProvider
 from opentelemetry.sdk.metrics.export import InMemoryMetricReader
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
-
 from retailops.infrastructure.telemetry import (
     SEMCONV_VERSION,
     configure_meter,
@@ -111,11 +109,13 @@ def test_run_metrics_sample() -> None:
         for scope in resource_metrics.scope_metrics
         for metric in scope.metrics
     }
-    assert {"retailops.runs_total", "retailops.run.duration_ms", "retailops.tool_calls_total"} <= names
+    assert {
+        "retailops.runs_total",
+        "retailops.run.duration_ms",
+        "retailops.tool_calls_total",
+    } <= names
 
 
 def test_global_tracer_fallback_does_not_crash() -> None:
     tracer = trace.get_tracer("retailops.test")
-    record_generation(
-        tracer, provider_name="fake", model="m", usage=None, latency_ms=1
-    )
+    record_generation(tracer, provider_name="fake", model="m", usage=None, latency_ms=1)

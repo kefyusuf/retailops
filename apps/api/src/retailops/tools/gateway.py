@@ -18,6 +18,7 @@ from typing import Any, TypeVar, cast
 from zoneinfo import ZoneInfo
 
 import httpx
+from opentelemetry import trace
 from pydantic import BaseModel, ValidationError
 
 from retailops.application.canonical import digest_payload
@@ -88,11 +89,13 @@ class ToolGateway:
         clock: Callable[[], datetime] | None = None,
         allow_write_tools: bool = False,
         policy_retriever: Callable[..., Any] | None = None,
+        tracer: Any = None,
     ) -> None:
         self._erp = erp_client
         self._clock = clock or (lambda: datetime.now(UTC))
         self._allow_write = allow_write_tools
         self._policy_retriever = policy_retriever
+        self._tracer = tracer or trace.get_tracer(__name__)
         self._registry: dict[str, _Spec] = {
             "get_product": _Spec(
                 c.GetProductArgs, self._get_product, frozenset({"inventory", "sales"})
@@ -137,6 +140,31 @@ class ToolGateway:
     # -- public entry point ---------------------------------------------------
 
     def call(
+        self,
+        tool_name: str,
+        arguments: Mapping[str, Any],
+        *,
+        context: ExecutionContext,
+        agent: str,
+    ) -> ToolResult:
+        with self._tracer.start_as_current_span(
+            f"tool.{tool_name}",
+            attributes={
+                "retailops.tool.name": tool_name,
+                "retailops.agent": agent,
+                "retailops.run_id": context.run_id,
+            },
+        ) as span:
+            result = self._call_inner(
+                tool_name, arguments, context=context, agent=agent
+            )
+            span.set_attribute("retailops.tool.ok", result.ok)
+            span.set_attribute("retailops.tool.latency_ms", result.latency_ms)
+            if result.error_code:
+                span.set_attribute("retailops.tool.error_code", result.error_code)
+            return result
+
+    def _call_inner(
         self,
         tool_name: str,
         arguments: Mapping[str, Any],
