@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from retailops.api.dependencies import get_principal, get_session
 from retailops.api.problems import ApiProblem
+from retailops.application.cancellation import CancellationError, cancel_run
 from retailops.application.canonical import digest_payload
 from retailops.application.dispatch import create_dispatch_for_run, publish_dispatch
 from retailops.application.principal import Principal
@@ -261,3 +262,22 @@ def stream_run_events(
         media_type="text/event-stream",
         headers={"X-Accel-Buffering": "no"},
     )
+
+
+@router.post("/runs/{run_id}/cancel", response_model=RunResponse)
+def cancel_run_endpoint(
+    run_id: str,
+    principal: Annotated[Principal, Depends(get_principal)],
+    session: Annotated[Session, Depends(get_session)],
+) -> RunResponse:
+    """Cancel before any write dispatch (M4.3); idempotent when already cancelled."""
+    try:
+        row = cancel_run(session, run_id, principal, now=datetime.now(UTC))
+    except CancellationError as exc:
+        session.rollback()
+        raise ApiProblem(
+            exc.status_code, exc.code, exc.code.title().replace("_", " "), exc.detail
+        ) from exc
+    session.commit()
+    session.refresh(row)
+    return _to_response(row)

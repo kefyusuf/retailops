@@ -4,11 +4,12 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from retailops.api.dependencies import get_session
-from retailops.api.problems import ApiProblem
+from retailops.api.problems import ApiProblem, problem_body
 from retailops.infrastructure.app_models import UserRow
 from retailops.infrastructure.security import create_access_token, verify_password
 
@@ -34,6 +35,18 @@ def issue_token(
     request: Request,
     session: Annotated[Session, Depends(get_session)],
 ) -> TokenResponse:
+    limiter = request.app.state.rate_limiter
+    client_host = request.client.host if request.client else "unknown"
+    if not limiter.allow(f"{payload.user_id}:{client_host}"):
+        problem = ApiProblem(
+            429, "RATE_LIMITED", "Rate Limited", "too many authentication attempts"
+        )
+        return JSONResponse(  # type: ignore[return-value]
+            status_code=429,
+            content=problem_body(request, problem),
+            media_type="application/problem+json",
+            headers={"Retry-After": "60"},
+        )
     settings = request.app.state.settings
     if settings.auth_secret is None:
         raise ApiProblem(

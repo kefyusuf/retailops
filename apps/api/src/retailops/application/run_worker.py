@@ -43,6 +43,7 @@ from retailops.infrastructure.app_models import (
     UserRegionRow,
     UserRow,
 )
+from retailops.infrastructure.redaction import redact_text
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,7 +144,11 @@ def run_dispatch_once(
                 status="FAILED",
                 outcome="failed",
                 findings=[
-                    {"type": "error", "code": "EXECUTION_ERROR", "detail": str(exc)}
+                    {
+                        "type": "error",
+                        "code": "EXECUTION_ERROR",
+                        "detail": redact_text(str(exc)),
+                    }
                 ],
                 evidence_ids=[],
                 tool_calls=[],

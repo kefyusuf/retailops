@@ -144,9 +144,11 @@
     "id": "M4.3",
     "title": "Adversarial controls and failure matrix",
     "depends_on": "M4.2",
-    "status": "NOT_STARTED",
-    "evidence": [],
-    "owner_acceptance": null
+    "status": "VERIFIED",
+    "evidence": [
+      "planning/evidence-M4.3-2026-12-09.md"
+    ],
+    "owner_acceptance": "2026-12-09"
   },
   {
     "id": "M5.1",
