@@ -119,7 +119,9 @@ def db():
         conn.execute(text(f"DROP SCHEMA IF EXISTS {SCHEMA} CASCADE"))
         conn.execute(text(f"CREATE SCHEMA {SCHEMA}"))
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-    scoped = create_engine(url, connect_args={"options": f"-csearch_path={SCHEMA},public"})
+    scoped = create_engine(
+        url, connect_args={"options": f"-csearch_path={SCHEMA},public"}
+    )
     AppBase.metadata.create_all(scoped, checkfirst=False)
     factory = sessionmaker(bind=scoped, expire_on_commit=False)
     dataset = load_fixtures(ROOT / "fixtures" / "retail")
