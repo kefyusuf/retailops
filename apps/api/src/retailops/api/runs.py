@@ -7,13 +7,14 @@ against the principal, and out-of-scope reads answer 404 (no existence leak).
 
 import base64
 import json
+import time
 import uuid
-from collections.abc import Callable
-from datetime import datetime
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -21,8 +22,9 @@ from sqlalchemy.orm import Session
 from retailops.api.dependencies import get_principal, get_session
 from retailops.api.problems import ApiProblem
 from retailops.application.canonical import digest_payload
+from retailops.application.dispatch import create_dispatch_for_run, publish_dispatch
 from retailops.application.principal import Principal
-from retailops.infrastructure.app_models import RunRow
+from retailops.infrastructure.app_models import RunEventRow, RunRow
 
 router = APIRouter(tags=["runs"])
 
@@ -157,8 +159,15 @@ def create_run(
         state_version=1,
     )
     session.add(row)
+    session.flush()
+    job = create_dispatch_for_run(session, row)
     session.commit()
     session.refresh(row)
+    # Publish after commit; failure leaves the row for the reconciler (202 stands).
+    publisher = request.app.state.dispatch_publisher
+    if publisher is not None:
+        publish_dispatch(session, job, publisher, now=datetime.now(UTC))
+        session.refresh(row)
     return _to_response(row)
 
 
@@ -195,3 +204,60 @@ def get_run(
     if row is None or (not principal.is_admin and row.actor_id != principal.user_id):
         raise ApiProblem(404, "NOT_FOUND", "Not Found", "run not found")
     return _to_response(row)
+
+
+@router.get("/runs/{run_id}/events")
+def stream_run_events(
+    run_id: str,
+    request: Request,
+    principal: Annotated[Principal, Depends(get_principal)],
+    session: Annotated[Session, Depends(get_session)],
+    cursor: int = Query(default=0, ge=0),
+) -> StreamingResponse:
+    """Authenticated SSE replay + follow (API-CONTRACT).
+
+    Access is re-checked at stream start (404 out-of-scope, no existence leak).
+    Events replay from `cursor` (sequence), then the stream polls until the run
+    is terminal and no events remain.
+    """
+    row = session.get(RunRow, run_id)
+    if row is None or (not principal.is_admin and row.actor_id != principal.user_id):
+        raise ApiProblem(404, "NOT_FOUND", "Not Found", "run not found")
+
+    factory = request.app.state.session_factory
+    poll_seconds = float(request.app.state.sse_poll_seconds)
+
+    def generate() -> Iterator[str]:
+        last = cursor
+        while True:
+            with factory() as poll_session:
+                events = list(
+                    poll_session.scalars(
+                        select(RunEventRow)
+                        .where(
+                            RunEventRow.run_id == run_id,
+                            RunEventRow.sequence > last,
+                        )
+                        .order_by(RunEventRow.sequence)
+                        .limit(100)
+                    ).all()
+                )
+                current = poll_session.get(RunRow, run_id)
+                terminal = current is not None and current.status in {
+                    "COMPLETED",
+                    "FAILED",
+                }
+            for event in events:
+                last = event.sequence
+                data = json.dumps(event.payload, ensure_ascii=False, default=str)
+                yield f"id: {event.sequence}\nevent: {event.event_type}\ndata: {data}\n\n"
+            if terminal and not events:
+                break
+            if not events:
+                time.sleep(poll_seconds)
+
+    return StreamingResponse(
+        generate(),
+        media_type="text/event-stream",
+        headers={"X-Accel-Buffering": "no"},
+    )

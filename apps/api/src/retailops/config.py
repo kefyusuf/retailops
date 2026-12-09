@@ -38,3 +38,5 @@ class Settings(BaseSettings):
     embedding_model: str = "text-embedding-3-small"
     openai_api_key: SecretStr | None = None
     openai_base_url: str | None = None
+    # Celery broker (Redis). Broker is transport only; PostgreSQL remains truth.
+    redis_url: str = "redis://127.0.0.1:6379/0"

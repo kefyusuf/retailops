@@ -35,6 +35,9 @@ def create_app(
     settings: Settings | None = None,
     session_factory: Any = None,
     store_region_resolver: Callable[[str], str | None] | None = None,
+    dispatch_publisher: Callable[[str, int], bool] | None = None,
+    publish_dispatch: bool = True,
+    sse_poll_seconds: float = 0.5,
 ) -> FastAPI:
     resolved = settings if settings is not None else Settings()
     app = FastAPI(title="RetailOps AI", version="0.1.0", lifespan=lifespan)
@@ -50,6 +53,15 @@ def create_app(
     app.state.store_region_resolver = (
         store_region_resolver or make_store_region_resolver(resolved.mock_erp_url)
     )
+    app.state.sse_poll_seconds = sse_poll_seconds
+    if dispatch_publisher is not None:
+        app.state.dispatch_publisher = dispatch_publisher
+    elif publish_dispatch:
+        from retailops.infrastructure.celery_app import make_publisher
+
+        app.state.dispatch_publisher = make_publisher(resolved)
+    else:
+        app.state.dispatch_publisher = None
 
     @app.middleware("http")
     async def correlation_id_middleware(request: Request, call_next: Any) -> Any:
