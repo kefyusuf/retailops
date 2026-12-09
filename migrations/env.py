@@ -11,8 +11,10 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name, disable_existing_loggers=False)
 
-# No ORM models exist before M1; migrations are explicit SQL operations.
-target_metadata = None
+# App models (M1.2+); migrations remain explicit operations regardless.
+from retailops.infrastructure.app_models import AppBase  # noqa: E402
+
+target_metadata = AppBase.metadata
 
 
 def _database_url() -> str:

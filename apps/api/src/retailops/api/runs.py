@@ -1,0 +1,197 @@
+"""Scoped run resources (API-CONTRACT skeleton; execution arrives in M2).
+
+Authorization is server-side on every path: the principal comes from the
+database-backed token check, store filters are resolved to regions and checked
+against the principal, and out-of-scope reads answer 404 (no existence leak).
+"""
+
+import base64
+import json
+import uuid
+from collections.abc import Callable
+from datetime import datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from retailops.api.dependencies import get_principal, get_session
+from retailops.api.problems import ApiProblem
+from retailops.application.canonical import digest_payload
+from retailops.application.principal import Principal
+from retailops.infrastructure.app_models import RunRow
+
+router = APIRouter(tags=["runs"])
+
+StoreRegionResolver = Callable[[str], str | None]
+
+
+class RunCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    request_text: str = Field(min_length=1, max_length=2000)
+    client_idempotency_key: str = Field(min_length=8, max_length=128)
+    store_filter: list[str] | None = Field(default=None, max_length=10)
+
+
+class RunResponse(BaseModel):
+    run_id: str
+    status: str
+    request_digest: str | None
+    created_at: datetime
+
+
+class RunListResponse(BaseModel):
+    items: list[RunResponse]
+    next_cursor: str | None
+
+
+def _to_response(row: RunRow) -> RunResponse:
+    return RunResponse(
+        run_id=row.run_id,
+        status=row.status,
+        request_digest=row.request_digest,
+        created_at=row.created_at,
+    )
+
+
+def _encode_cursor(row: RunRow) -> str:
+    payload = json.dumps(
+        {"created_at": row.created_at.isoformat(), "run_id": row.run_id},
+        separators=(",", ":"),
+    ).encode()
+    return base64.urlsafe_b64encode(payload).decode()
+
+
+def _decode_cursor(cursor: str) -> tuple[datetime, str]:
+    try:
+        data = json.loads(base64.urlsafe_b64decode(cursor))
+        return datetime.fromisoformat(data["created_at"]), str(data["run_id"])
+    except (ValueError, KeyError, TypeError) as exc:
+        raise ApiProblem(
+            422, "VALIDATION_ERROR", "Validation Error", "Invalid cursor"
+        ) from exc
+
+
+@router.post("/runs", response_model=RunResponse, status_code=202)
+def create_run(
+    payload: RunCreateRequest,
+    request: Request,
+    principal: Annotated[Principal, Depends(get_principal)],
+    session: Annotated[Session, Depends(get_session)],
+) -> RunResponse | JSONResponse:
+    normalized = " ".join(payload.request_text.split())
+    if not normalized:
+        raise ApiProblem(
+            422,
+            "VALIDATION_ERROR",
+            "Validation Error",
+            "request_text must not be blank",
+        )
+
+    if payload.store_filter:
+        resolver: StoreRegionResolver = request.app.state.store_region_resolver
+        for store_id in payload.store_filter:
+            try:
+                region = resolver(store_id)
+            except ApiProblem:
+                raise
+            except Exception as exc:
+                raise ApiProblem(
+                    503,
+                    "UPSTREAM_UNAVAILABLE",
+                    "Upstream Unavailable",
+                    "store scope could not be verified",
+                ) from exc
+            if region is None:
+                raise ApiProblem(
+                    422,
+                    "VALIDATION_ERROR",
+                    "Validation Error",
+                    f"unknown store in store_filter: {store_id}",
+                )
+            if not principal.allows_region(region):
+                raise ApiProblem(
+                    403,
+                    "FORBIDDEN_SCOPE",
+                    "Forbidden Scope",
+                    f"store {store_id} is outside the actor's regions",
+                )
+
+    digest = digest_payload(
+        {
+            "actor_id": principal.user_id,
+            "request_text": normalized,
+            "store_filter": sorted(payload.store_filter or []),
+        }
+    )
+    existing = session.scalars(
+        select(RunRow).where(
+            RunRow.actor_id == principal.user_id,
+            RunRow.client_idempotency_key == payload.client_idempotency_key,
+        )
+    ).first()
+    if existing is not None:
+        if existing.request_digest != digest:
+            raise ApiProblem(
+                409,
+                "IDEMPOTENCY_CONFLICT",
+                "Idempotency Conflict",
+                "client_idempotency_key already used with a different payload",
+            )
+        # Idempotent replay: same key + same payload returns the existing run (200).
+        return JSONResponse(
+            status_code=200, content=_to_response(existing).model_dump(mode="json")
+        )
+
+    row = RunRow(
+        run_id=f"run_{uuid.uuid4().hex}",
+        actor_id=principal.user_id,
+        status="PENDING",
+        normalized_request=normalized,
+        client_idempotency_key=payload.client_idempotency_key,
+        request_digest=digest,
+        state_version=1,
+    )
+    session.add(row)
+    session.commit()
+    session.refresh(row)
+    return _to_response(row)
+
+
+@router.get("/runs", response_model=RunListResponse)
+def list_runs(
+    principal: Annotated[Principal, Depends(get_principal)],
+    session: Annotated[Session, Depends(get_session)],
+    limit: int = Query(default=20, ge=1, le=100),
+    cursor: str | None = None,
+) -> RunListResponse:
+    stmt = select(RunRow).order_by(RunRow.created_at.desc(), RunRow.run_id.desc())
+    if not principal.is_admin:
+        stmt = stmt.where(RunRow.actor_id == principal.user_id)
+    if cursor is not None:
+        created_at, run_id = _decode_cursor(cursor)
+        stmt = stmt.where(
+            (RunRow.created_at < created_at)
+            | ((RunRow.created_at == created_at) & (RunRow.run_id < run_id))
+        )
+    rows = list(session.scalars(stmt.limit(limit + 1)).all())
+    next_cursor = _encode_cursor(rows[limit - 1]) if len(rows) > limit else None
+    return RunListResponse(
+        items=[_to_response(r) for r in rows[:limit]], next_cursor=next_cursor
+    )
+
+
+@router.get("/runs/{run_id}", response_model=RunResponse)
+def get_run(
+    run_id: str,
+    principal: Annotated[Principal, Depends(get_principal)],
+    session: Annotated[Session, Depends(get_session)],
+) -> RunResponse:
+    row = session.get(RunRow, run_id)
+    if row is None or (not principal.is_admin and row.actor_id != principal.user_id):
+        raise ApiProblem(404, "NOT_FOUND", "Not Found", "run not found")
+    return _to_response(row)

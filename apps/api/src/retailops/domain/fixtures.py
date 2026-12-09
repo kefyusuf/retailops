@@ -14,12 +14,20 @@ from retailops.domain.models import DailySales, InventorySnapshot, Order, Produc
 
 
 @dataclass(frozen=True, slots=True)
+class FixtureUser:
+    user_id: str
+    role: str
+    regions: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class FixtureDataset:
     stores: tuple[Store, ...]
     products: tuple[Product, ...]
     inventory: tuple[InventorySnapshot, ...]
     sales: tuple[DailySales, ...]
     orders: tuple[Order, ...]
+    users: tuple[FixtureUser, ...] = ()
 
 
 def _load_json(path: Path) -> list[dict[str, object]]:
@@ -33,6 +41,12 @@ def _int_field(value: object, field: str) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
         raise ValueError(f"{field} must be an integer in fixtures, got {value!r}")
     return value
+
+
+def _str_list(value: object, field: str) -> tuple[str, ...]:
+    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+        raise ValueError(f"{field} must be a list of strings in fixtures")
+    return tuple(value)
 
 
 def _parse_datetime(value: object) -> datetime:
@@ -128,4 +142,22 @@ def load_fixtures(root: Path) -> FixtureDataset:
     _require_unique([(s.store_id, s.sku, s.business_date) for s in sales], "sales key")
     _require_unique([o.order_id for o in orders], "order_id")
 
-    return FixtureDataset(stores, products, inventory, sales, orders)
+    users_path = root / "users.json"
+    users: tuple[FixtureUser, ...] = ()
+    if users_path.is_file():
+        users = tuple(
+            sorted(
+                (
+                    FixtureUser(
+                        user_id=str(r["user_id"]),
+                        role=str(r["role"]),
+                        regions=_str_list(r["regions"], "regions"),
+                    )
+                    for r in _load_json(users_path)
+                ),
+                key=lambda u: u.user_id,
+            )
+        )
+        _require_unique([u.user_id for u in users], "user_id")
+
+    return FixtureDataset(stores, products, inventory, sales, orders, users)

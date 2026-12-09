@@ -11,6 +11,7 @@ requires-python = ">=3.13,<3.14"
 dependencies = [
     "alembic>=1.20.1",
     "fastapi",
+    "httpx>=0.29.0",
     "psycopg[binary]>=3.3.10",
     "pydantic-settings",
     "sqlalchemy>=2.1.10",
@@ -19,14 +20,13 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx",
     "mypy",
     "pytest",
     "ruff",
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["apps/api/src/retailops"]
+packages = ["apps/api/src/retailops", "apps/mock_erp/src/mock_erp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
