@@ -98,9 +98,13 @@ def execute_run_task(run_id: str, generation: int) -> dict[str, Any]:
     from sqlalchemy import create_engine, select
     from sqlalchemy.orm import sessionmaker
 
+    from retailops.application.executor import ExecutorService
     from retailops.application.run_worker import run_dispatch_once
     from retailops.infrastructure.app_models import DispatchJobRow
-    from retailops.infrastructure.erp_client import make_store_region_resolver
+    from retailops.infrastructure.erp_client import (
+        HttpErpClient,
+        make_store_region_resolver,
+    )
 
     settings = Settings()
     if settings.database_url is None:
@@ -130,5 +134,10 @@ def execute_run_task(run_id: str, generation: int) -> dict[str, Any]:
             settings, principal, factory
         ),
         store_region_resolver=make_store_region_resolver(settings.mock_erp_url),
+        executor=ExecutorService(
+            factory,
+            erp_client=HttpErpClient(settings.mock_erp_url),
+            store_region_resolver=make_store_region_resolver(settings.mock_erp_url),
+        ),
     )
     return {"status": result.status, "run_id": result.run_id, "outcome": result.outcome}

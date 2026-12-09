@@ -6,17 +6,14 @@ A commit-then-timeout transport simulates ERP committing before the
 response is lost.
 """
 
-import json
 import os
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, func, select, text, update
-from sqlalchemy.orm import Session, sessionmaker
-
+from mock_erp.app import create_app as create_erp_app
 from retailops.application.approvals import (
     ProposalPayload,
     create_proposal,
@@ -25,10 +22,10 @@ from retailops.application.approvals import (
 from retailops.application.dispatch import create_dispatch_for_run
 from retailops.application.executor import ExecutorService
 from retailops.application.principal import Principal
+from retailops.application.run_worker import run_dispatch_once
 from retailops.domain.fixtures import load_fixtures
 from retailops.infrastructure.app_models import (
     AppBase,
-    DispatchJobRow,
     OperationAttemptRow,
     ProposalRow,
     RunRow,
@@ -44,14 +41,15 @@ from retailops.infrastructure.erp_models import (
     TransferRequestRow,
 )
 from retailops.infrastructure.seed import seed_users
-from mock_erp.app import create_app as create_erp_app
+from sqlalchemy import create_engine, func, select, text, update
+from sqlalchemy.orm import Session, sessionmaker
 
 pytestmark = pytest.mark.integration
 
 APP_SCHEMA = "executor_app_schema"
 ERP_SCHEMA = "executor_erp_schema"
 ROOT = Path(__file__).resolve().parents[2]
-NOW = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 9, 12, 0, tzinfo=UTC)
 REGIONS = {"IST-001": "IST", "IST-002": "IST", "IST-003": "IST", "ANK-001": "ANK"}
 ANALYST = Principal("analyst-ist", "analyst", frozenset({"IST"}))
 MANAGER = Principal("manager-ist", "manager", frozenset({"IST"}))
@@ -70,9 +68,12 @@ class ProxyTransport(httpx.BaseTransport):
     def handle_request(self, request: httpx.Request) -> httpx.Response:
         response = self._erp.request(
             request.method,
-            request.url.path + (f"?{request.url.query.decode()}" if request.url.query else ""),
+            request.url.path
+            + (f"?{request.url.query.decode()}" if request.url.query else ""),
             content=request.content,
-            headers={"Content-Type": request.headers.get("content-type", "application/json")},
+            headers={
+                "Content-Type": request.headers.get("content-type", "application/json")
+            },
         )
         return httpx.Response(
             response.status_code,
@@ -88,7 +89,9 @@ class CommitThenTimeoutTransport(ProxyTransport):
     def handle_request(self, request: httpx.Request) -> httpx.Response:
         if request.method == "POST" and request.url.path == "/erp/transfer-requests":
             super().handle_request(request)  # ERP commits here
-            raise httpx.ConnectTimeout("response lost after ERP commit", request=request)
+            raise httpx.ConnectTimeout(
+                "response lost after ERP commit", request=request
+            )
         return super().handle_request(request)
 
 
@@ -106,8 +109,12 @@ def env():
         for schema in (APP_SCHEMA, ERP_SCHEMA):
             conn.execute(text(f"DROP SCHEMA IF EXISTS {schema} CASCADE"))
             conn.execute(text(f"CREATE SCHEMA {schema}"))
-    app_engine = create_engine(url, connect_args={"options": f"-csearch_path={APP_SCHEMA},public"})
-    erp_engine = create_engine(url, connect_args={"options": f"-csearch_path={ERP_SCHEMA},public"})
+    app_engine = create_engine(
+        url, connect_args={"options": f"-csearch_path={APP_SCHEMA},public"}
+    )
+    erp_engine = create_engine(
+        url, connect_args={"options": f"-csearch_path={ERP_SCHEMA},public"}
+    )
     AppBase.metadata.create_all(app_engine, checkfirst=False)
     ErpBase.metadata.create_all(erp_engine, checkfirst=False)
     app_factory = sessionmaker(bind=app_engine, expire_on_commit=False)
@@ -115,12 +122,64 @@ def env():
 
     data = load_fixtures(ROOT / "fixtures" / "retail")
     with Session(erp_engine) as session:
-        session.add_all([StoreRow(store_id=s.store_id, region=s.region, name=s.name, timezone=s.timezone) for s in data.stores])
-        session.add_all([ProductRow(sku=p.sku, name=p.name, category=p.category, unit_price_minor=p.unit_price_minor) for p in data.products])
+        session.add_all(
+            [
+                StoreRow(
+                    store_id=s.store_id,
+                    region=s.region,
+                    name=s.name,
+                    timezone=s.timezone,
+                )
+                for s in data.stores
+            ]
+        )
+        session.add_all(
+            [
+                ProductRow(
+                    sku=p.sku,
+                    name=p.name,
+                    category=p.category,
+                    unit_price_minor=p.unit_price_minor,
+                )
+                for p in data.products
+            ]
+        )
         session.flush()
-        session.add_all([InventoryRow(store_id=i.store_id, sku=i.sku, available_units=i.available_units, inventory_version=i.inventory_version, as_of=i.as_of) for i in data.inventory])
-        session.add_all([DailySalesRow(store_id=s.store_id, sku=s.sku, business_date=s.business_date, units=s.units, net_sales_minor=s.net_sales_minor) for s in data.sales])
-        session.add_all([OrderRow(order_id=o.order_id, store_id=o.store_id, status=o.status, updated_at=o.updated_at) for o in data.orders])
+        session.add_all(
+            [
+                InventoryRow(
+                    store_id=i.store_id,
+                    sku=i.sku,
+                    available_units=i.available_units,
+                    inventory_version=i.inventory_version,
+                    as_of=i.as_of,
+                )
+                for i in data.inventory
+            ]
+        )
+        session.add_all(
+            [
+                DailySalesRow(
+                    store_id=s.store_id,
+                    sku=s.sku,
+                    business_date=s.business_date,
+                    units=s.units,
+                    net_sales_minor=s.net_sales_minor,
+                )
+                for s in data.sales
+            ]
+        )
+        session.add_all(
+            [
+                OrderRow(
+                    order_id=o.order_id,
+                    store_id=o.store_id,
+                    status=o.status,
+                    updated_at=o.updated_at,
+                )
+                for o in data.orders
+            ]
+        )
         session.commit()
     with Session(app_engine) as session:
         seed_users(session, data.users, "pw-test")
@@ -154,23 +213,35 @@ def _payload(**over) -> ProposalPayload:
 def _approved_proposal(factory, *, run_id="run_exec_1", payload_data=None) -> str:
     with factory() as session:
         run = RunRow(
-            run_id=run_id, actor_id="analyst-ist", status="WAITING_FOR_APPROVAL",
-            normalized_request="Transfer SKU-1042", state_version=1,
+            run_id=run_id,
+            actor_id="analyst-ist",
+            status="WAITING_FOR_APPROVAL",
+            normalized_request="Transfer SKU-1042",
+            state_version=1,
         )
         session.add(run)
         session.flush()
         create_dispatch_for_run(session, run)
         proposal = create_proposal(
-            session, run_id=run_id, proposer=ANALYST,
+            session,
+            run_id=run_id,
+            proposer=ANALYST,
             payload=payload_data or _payload(),
-            store_region_resolver=resolver, citations=["chunk-1"], now=NOW,
+            store_region_resolver=resolver,
+            citations=["chunk-1"],
+            now=NOW,
         )
         session.commit()
         pid, digest = proposal.proposal_id, proposal.payload_hash
     with factory() as session:
         decide_proposal(
-            session, proposal_id=pid, approver=MANAGER, decision="APPROVED",
-            expected_digest=digest, store_region_resolver=resolver, now=NOW,
+            session,
+            proposal_id=pid,
+            approver=MANAGER,
+            decision="APPROVED",
+            expected_digest=digest,
+            store_region_resolver=resolver,
+            now=NOW,
         )
         session.commit()
     return pid
@@ -186,7 +257,9 @@ def _executor(factory, erp_client: TestClient, transport=None) -> ExecutorServic
 
 def _erp_request_count(erp_engine) -> int:
     with Session(erp_engine) as session:
-        return int(session.scalar(select(func.count()).select_from(TransferRequestRow)) or 0)
+        return int(
+            session.scalar(select(func.count()).select_from(TransferRequestRow)) or 0
+        )
 
 
 def test_happy_execution_verified(env) -> None:
@@ -224,7 +297,9 @@ def test_duplicate_execution_returns_same_request_once(env) -> None:
 def test_erp_commit_then_timeout_reconciles(env) -> None:
     factory, erp_engine, erp_client = env
     pid = _approved_proposal(factory, run_id="run_exec_timeout")
-    flaky = _executor(factory, erp_client, transport=CommitThenTimeoutTransport(erp_client))
+    flaky = _executor(
+        factory, erp_client, transport=CommitThenTimeoutTransport(erp_client)
+    )
 
     result = flaky.execute_approved("run_exec_timeout")
     assert result.status == "RECONCILING"
@@ -265,10 +340,57 @@ def test_changed_inventory_version_fails_closed(env) -> None:
 
 def test_stale_policy_version_fails_closed(env) -> None:
     factory, erp_engine, erp_client = env
-    pid = _approved_proposal(factory, run_id="run_exec_policy", payload_data=_payload(policy_version="rules-v0"))
+    pid = _approved_proposal(
+        factory,
+        run_id="run_exec_policy",
+        payload_data=_payload(policy_version="rules-v0"),
+    )
     executor = _executor(factory, erp_client)
     result = executor.execute_approved("run_exec_policy")
     assert result.status == "FAILED"
     assert _erp_request_count(erp_engine) == 0
     with factory() as session:
         assert session.get(ProposalRow, pid).status == "SUPERSEDED"
+
+
+class _StubGraph:
+    def invoke(self, initial, config=None):
+        return {
+            **initial,
+            "status": "COMPLETED",
+            "outcome": "completed",
+            "intent": "transfer",
+            "graph_version": "graph-v1",
+            "findings": [],
+            "evidence_ids": [],
+            "tool_calls": [],
+        }
+
+    def get_state(self, config):
+        raise ValueError("No checkpointer set")
+
+
+def test_worker_executes_approved_via_executor(env) -> None:
+    factory, erp_engine, erp_client = env
+    _approved_proposal(factory, run_id="run_exec_worker")
+    with factory() as session:
+        from retailops.infrastructure.app_models import DispatchJobRow as _DJ
+        from sqlalchemy import select as _select
+
+        job = session.scalars(
+            _select(_DJ).where(_DJ.run_id == "run_exec_worker", _DJ.generation == 2)
+        ).one()
+
+    executor = _executor(factory, erp_client)
+    result = run_dispatch_once(
+        factory,
+        job_id=job.job_id,
+        worker_id="w-exec",
+        graph_factory=lambda principal: _StubGraph(),
+        now=NOW,
+        store_region_resolver=resolver,
+        executor=executor,
+    )
+    assert result.status == "COMPLETED"
+    assert result.outcome == "transfer_requested"
+    assert _erp_request_count(erp_engine) == 1

@@ -63,6 +63,7 @@ def run_dispatch_once(
     now: datetime | None = None,
     lease_seconds: int = 30,
     store_region_resolver: Callable[[str], str | None] | None = None,
+    executor: Any = None,
 ) -> DispatchResult:
     moment = now or datetime.now(UTC)
     with session_factory() as session:
@@ -160,6 +161,22 @@ def run_dispatch_once(
             session.rollback()
             return DispatchResult("STALE_LEASE", run_id=run_id, outcome=outcome.outcome)
 
+        # Executor path (M4.2): approved resume delegates to the server-only
+        # executor, which owns run/proposal/attempt persistence itself.
+        executor_handled = False
+        final_status = outcome.status
+        final_outcome: str | None = outcome.outcome
+        waiting_proposal_id: str | None = None
+        if approved_proposal is not None and executor is not None:
+            execution = executor.execute_approved(run_id)
+            executor_handled = True
+            if execution.status == "VERIFIED":
+                final_status, final_outcome = "COMPLETED", "transfer_requested"
+            elif execution.status == "RECONCILING":
+                final_status, final_outcome = "RECONCILING", "reconciling"
+            else:
+                final_status, final_outcome = "FAILED", execution.outcome or "failed"
+
         # Approval gate (M4.1): first pass creates a proposal and waits;
         # an approved resume revalidates versions and terminates as approved.
         candidate = next(
@@ -170,10 +187,7 @@ def run_dispatch_once(
             (f for f in outcome.findings if f.get("type") == "policy_decision"),
             None,
         )
-        final_status = outcome.status
-        final_outcome: str | None = outcome.outcome
-        waiting_proposal_id: str | None = None
-        if approved_proposal is not None:
+        if approved_proposal is not None and not executor_handled:
             approved_payload = approved_proposal.payload
             if (
                 candidate is None
@@ -195,7 +209,8 @@ def run_dispatch_once(
             else:
                 final_outcome = "approved"
         elif (
-            outcome.status == "COMPLETED"
+            not executor_handled
+            and outcome.status == "COMPLETED"
             and candidate is not None
             and policy_decision is not None
             and policy_decision.get("decision") == "eligible_for_approval"
@@ -232,17 +247,23 @@ def run_dispatch_once(
                 )
                 final_status, final_outcome = "FAILED", "failed"
 
-        updated: Any = session.execute(
-            update(RunRow)
-            .where(RunRow.run_id == run_id, RunRow.state_version == expected_version)
-            .values(
-                status=final_status,
-                outcome=final_outcome,
-                state_version=expected_version + 1,
-                graph_version=outcome.state.get("graph_version", CURRENT_GRAPH_VERSION),
+        updated: Any = None
+        if not executor_handled:
+            updated = session.execute(
+                update(RunRow)
+                .where(
+                    RunRow.run_id == run_id, RunRow.state_version == expected_version
+                )
+                .values(
+                    status=final_status,
+                    outcome=final_outcome,
+                    state_version=expected_version + 1,
+                    graph_version=outcome.state.get(
+                        "graph_version", CURRENT_GRAPH_VERSION
+                    ),
+                )
             )
-        )
-        if updated.rowcount != 1:
+        if not executor_handled and updated.rowcount != 1:
             session.rollback()
             return DispatchResult("STALE_LEASE", run_id=run_id, outcome=outcome.outcome)
 
@@ -258,7 +279,7 @@ def run_dispatch_once(
             )
         # Memory references (never authority): episode + session summary.
         # Skipped while waiting for approval (run is not terminal yet).
-        if waiting_proposal_id is None:
+        if waiting_proposal_id is None and final_status in {"COMPLETED", "FAILED"}:
             record_episode_in_session(
                 session,
                 principal.user_id,
@@ -280,6 +301,13 @@ def run_dispatch_once(
                 "APPROVAL_REQUESTED",
                 {"proposal_id": waiting_proposal_id},
             )
+        elif final_status == "RECONCILING":
+            append_event(
+                session,
+                run_id,
+                "RUN_RECONCILING",
+                {"status": final_status, "outcome": final_outcome},
+            )
         else:
             append_event(
                 session,
@@ -296,6 +324,8 @@ def run_dispatch_once(
         return DispatchResult(
             "COMPLETED"
             if final_status in {"COMPLETED", "WAITING_FOR_APPROVAL"}
+            else final_status
+            if final_status == "RECONCILING"
             else "FAILED",
             run_id=run_id,
             outcome=final_outcome,

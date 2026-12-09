@@ -305,3 +305,50 @@ class ApprovalRow(AppBase):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+class OperationAttemptRow(AppBase):
+    """Durable write attempt intent (M4.2): one row per proposal, written
+    before the first ERP send so retries always reuse the same operation key."""
+
+    __tablename__ = "operation_attempts"
+
+    operation_key: Mapped[str] = mapped_column(String(128), primary_key=True)
+    proposal_id: Mapped[str] = mapped_column(
+        ForeignKey("proposals.proposal_id"), unique=True, nullable=False
+    )
+    run_id: Mapped[str] = mapped_column(
+        ForeignKey("runs.run_id"), nullable=False, index=True
+    )
+    payload_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="PENDING")
+    remote_request_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    attempt_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_attempt_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+
+class AttemptEventRow(AppBase):
+    """Append-only attempt history (SENT / VERIFIED / RECONCILING / FAILED)."""
+
+    __tablename__ = "operation_attempt_events"
+
+    attempt_event_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    operation_key: Mapped[str] = mapped_column(
+        ForeignKey("operation_attempts.operation_key"), nullable=False, index=True
+    )
+    event_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    detail: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
