@@ -140,6 +140,16 @@
 
 ## Post-push addendum (2026-12-09, after owner acceptance)
 
-- Initial import commit: *(hash recorded after creation; see git log)*
-- GitHub repository: `retailops` (public, MIT LICENSE at repo root)
-- First remote CI run: *(result recorded after `gh run watch`)*
+- Initial import commit: `7193b1b22bac46fdccb37d6b5ee477f88408e256`
+  ("M0.1-M0.3: ratified architecture, API bootstrap, Compose and CI foundation";
+  retrospective import — per-work-unit workflow applies from M1.1 onward).
+- GitHub repository: https://github.com/kefyusuf/retailops (public, MIT LICENSE at root,
+  `.gitattributes` pins LF line endings).
+- First remote CI run: https://github.com/kefyusuf/retailops/actions/runs/48269250250 —
+  **conclusion: success**. Deterministic checks job passed in 12s (checkout, setup-uv,
+  `uv sync --locked`, ruff check, ruff format --check, mypy strict, deterministic
+  pytest); Database smoke job passed in 33s (pgvector service, `alembic upgrade head`,
+  integration pytest). Watched with `gh run watch --exit-status` (exit 0).
+  This closes the remote-CI BLOCKED gate recorded above.
+- This addendum itself is committed immediately after the run above; its push triggers
+  a second CI run whose result is visible at the repository's Actions tab.
