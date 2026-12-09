@@ -11,6 +11,7 @@ import hashlib
 import json
 import time
 import uuid
+from dataclasses import asdict, is_dataclass
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -397,7 +398,10 @@ class ToolGateway:
         result = self._policy_retriever(principal, args.query, args.top_k)
         return c.SearchPoliciesResult(
             citations=[
-                c.CitationOut(**vars(citation)) for citation in result.citations
+                c.CitationOut(
+                    **(asdict(citation) if is_dataclass(citation) else vars(citation))
+                )
+                for citation in result.citations
             ],
             abstained=bool(result.abstained),
             abstain_reason=result.abstain_reason,

@@ -164,12 +164,15 @@ def test_transfer_plan_produces_candidate_without_write() -> None:
 def test_policy_node_with_retriever_returns_evidence() -> None:
     from types import SimpleNamespace
 
+    from retailops.rag.retrieval import Citation
+
     def fake_retriever(principal, query, top_k):
+        # Real Citation is a slots dataclass (no __dict__) — gateway must map via asdict.
         return SimpleNamespace(
             abstained=False,
             abstain_reason=None,
             citations=[
-                SimpleNamespace(
+                Citation(
                     document_id="POL-TRANSFER",
                     policy_key="stock-transfer",
                     revision=1,
