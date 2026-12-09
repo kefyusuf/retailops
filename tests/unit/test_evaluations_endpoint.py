@@ -13,7 +13,9 @@ def test_load_latest_report_picks_newest_and_extracts_subset(tmp_path) -> None:
     (older / "report.json").write_text(json.dumps({"gates": []}), encoding="utf-8")
     payload = {
         "measurement_kind": "fake",
-        "gates": [{"name": "recovery", "threshold": 1.0, "actual": 1.0, "status": "PASS"}],
+        "gates": [
+            {"name": "recovery", "threshold": 1.0, "actual": 1.0, "status": "PASS"}
+        ],
         "live": {"status": "BLOCKED", "reason": "no key"},
         "baseline": {"applicable": 16, "passed": 16},
         "load": {"requests": 169, "failures": 0},
