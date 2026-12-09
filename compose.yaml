@@ -57,6 +57,7 @@ services:
       RETAILOPS_AUTH_SECRET: ${RETAILOPS_AUTH_SECRET:-change-me-local-auth-secret}
       RETAILOPS_MOCK_ERP_URL: http://mock-erp:8000
       RETAILOPS_REDIS_URL: redis://redis:6379/0
+      RETAILOPS_OTEL_EXPORTER_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -113,6 +114,7 @@ services:
       RETAILOPS_REDIS_URL: redis://redis:6379/0
       RETAILOPS_MOCK_ERP_URL: http://mock-erp:8000
       RETAILOPS_AUTH_SECRET: ${RETAILOPS_AUTH_SECRET:-change-me-local-auth-secret}
+      RETAILOPS_OTEL_EXPORTER_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -123,6 +125,25 @@ services:
         limits:
           memory: 512M
           cpus: "1.0"
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.76.0@sha256:ab6f1a1f0fb49ea08bcd19f6b84f6081d0d44b364b6de148e1798eb5816bacac
+    profiles: ["telemetry"]
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "127.0.0.1:16686:16686"
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f
+    profiles: ["telemetry"]
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./infra/telemetry/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    depends_on:
+      - jaeger
 
 volumes:
   pgdata:

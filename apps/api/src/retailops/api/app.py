@@ -57,6 +57,26 @@ def create_app(
         store_region_resolver or make_store_region_resolver(resolved.mock_erp_url)
     )
     app.state.sse_poll_seconds = sse_poll_seconds
+    from retailops.infrastructure.telemetry import (
+        configure_meter,
+        configure_tracing,
+        instrument_fastapi_app,
+        make_meter_provider,
+    )
+
+    tracer_provider = configure_tracing(
+        service_name=resolved.otel_service_name,
+        endpoint=resolved.otel_exporter_endpoint or None,
+        console=resolved.otel_console_exporter,
+    )
+    meter_provider = make_meter_provider(
+        endpoint=resolved.otel_exporter_endpoint or None,
+        console=resolved.otel_console_exporter,
+    )
+    app.state.tracer_provider = tracer_provider
+    app.state.meter_provider = meter_provider
+    app.state.meter = configure_meter(meter_provider)
+    instrument_fastapi_app(app, tracer_provider, meter_provider)
     if rate_limiter is None:
         from retailops.application.rate_limit import RateLimiter
 

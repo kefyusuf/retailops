@@ -154,9 +154,11 @@
     "id": "M5.1",
     "title": "Telemetry and operational metrics",
     "depends_on": "M4.3",
-    "status": "NOT_STARTED",
-    "evidence": [],
-    "owner_acceptance": null
+    "status": "VERIFIED",
+    "evidence": [
+      "planning/evidence-M5.1-2026-12-09.md"
+    ],
+    "owner_acceptance": "2026-12-09"
   },
   {
     "id": "M5.2",

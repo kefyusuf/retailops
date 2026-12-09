@@ -40,3 +40,7 @@ class Settings(BaseSettings):
     openai_base_url: str | None = None
     # Celery broker (Redis). Broker is transport only; PostgreSQL remains truth.
     redis_url: str = "redis://127.0.0.1:6379/0"
+    # OpenTelemetry export (empty = no-op local providers; see telemetry profile).
+    otel_exporter_endpoint: str | None = None
+    otel_service_name: str = "retailops-ai"
+    otel_console_exporter: bool = False
