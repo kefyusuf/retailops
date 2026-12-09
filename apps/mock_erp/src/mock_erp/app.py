@@ -277,6 +277,12 @@ def create_app(session_factory: sessionmaker[Session] | None = None) -> FastAPI:
             raise Problem(404, "NOT_FOUND", f"product {sku} not found")
         return row
 
+    @app.get("/erp/stores", response_model=list[StoreResponse])
+    def list_stores(
+        session: Annotated[Session, Depends(get_session)],
+    ) -> list[StoreRow]:
+        return list(session.scalars(select(StoreRow).order_by(StoreRow.store_id)).all())
+
     @app.get("/erp/stores/{store_id}", response_model=StoreResponse)
     def get_store(
         store_id: str, session: Annotated[Session, Depends(get_session)]

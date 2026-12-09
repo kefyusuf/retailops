@@ -60,6 +60,11 @@ class HttpErpClient:
         self._raise_for_status(response)
         return dict(response.json())
 
+    def list_stores(self) -> list[dict[str, Any]]:
+        response = self._request("GET", "/erp/stores")
+        self._raise_for_status(response)
+        return list(response.json())
+
     def get_store(self, store_id: str) -> dict[str, Any]:
         response = self._request("GET", f"/erp/stores/{store_id}")
         self._raise_for_status(response)
