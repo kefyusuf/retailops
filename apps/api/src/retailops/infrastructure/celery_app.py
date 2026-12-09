@@ -73,6 +73,20 @@ def _build_graph_for_principal(
 
     gateway = ToolGateway(erp_client=erp, policy_retriever=retriever)
     planner = Planner(provider=provider, budget=RunBudget())
+    if session_factory is not None and settings.database_url is not None:
+        from langgraph.checkpoint.postgres import PostgresSaver
+
+        from retailops.agents.graph import CheckpointedGraph
+
+        psycopg_url = settings.database_url.get_secret_value().replace(
+            "postgresql+psycopg://", "postgresql://", 1
+        )
+        return CheckpointedGraph(
+            PostgresSaver.from_conn_string(psycopg_url),
+            lambda saver: build_graph(
+                gateway=gateway, erp_client=erp, planner=planner, checkpointer=saver
+            ),
+        )
     return build_graph(gateway=gateway, erp_client=erp, planner=planner)
 
 

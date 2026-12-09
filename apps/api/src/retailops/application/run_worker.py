@@ -6,6 +6,7 @@ A worker whose fence went stale writes nothing.
 """
 
 from collections.abc import Callable
+from contextlib import ExitStack
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -13,6 +14,10 @@ from typing import Any
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
 
+from retailops.application.checkpoint_guard import (
+    CURRENT_GRAPH_VERSION,
+    assert_checkpoint_compatible,
+)
 from retailops.application.coordinator import RunOutcome, execute_run
 from retailops.application.dispatch import (
     append_event,
@@ -20,6 +25,10 @@ from retailops.application.dispatch import (
     complete_dispatch,
     record_evidence,
     renew_dispatch_lease,
+)
+from retailops.application.memory import (
+    append_session_summary_in_session,
+    record_episode_in_session,
 )
 from retailops.application.principal import Principal
 from retailops.infrastructure.app_models import (
@@ -87,16 +96,35 @@ def run_dispatch_once(
         session.commit()
 
         try:
-            graph = graph_factory(principal)
-            outcome = execute_run(
-                graph,
-                request_text=request_text,
-                actor_id=principal.user_id,
-                role=principal.role,
-                regions=principal.regions,
-                run_id=run_id,
-                trace_id=run_id,
-            )
+            with ExitStack() as stack:
+                maybe_graph = graph_factory(principal)
+                graph = (
+                    stack.enter_context(maybe_graph)
+                    if hasattr(maybe_graph, "__enter__")
+                    else maybe_graph
+                )
+                # Refuse to resume an incompatible checkpoint (fail closed).
+                try:
+                    snapshot = graph.get_state({"configurable": {"thread_id": run_id}})
+                    if snapshot is not None and getattr(snapshot, "values", None):
+                        assert_checkpoint_compatible(
+                            snapshot.values, CURRENT_GRAPH_VERSION
+                        )
+                except ValueError as exc:
+                    if "incompatible" in str(exc):
+                        raise
+                    # e.g. "No checkpointer set" on plain compiled graphs.
+                except Exception:
+                    pass  # no checkpoint state yet — fresh execution
+                outcome = execute_run(
+                    graph,
+                    request_text=request_text,
+                    actor_id=principal.user_id,
+                    role=principal.role,
+                    regions=principal.regions,
+                    run_id=run_id,
+                    trace_id=run_id,
+                )
         except Exception as exc:  # graph construction/execution failure = FAILED run
             outcome = RunOutcome(
                 status="FAILED",
@@ -127,6 +155,7 @@ def run_dispatch_once(
                 status=outcome.status,
                 outcome=outcome.outcome,
                 state_version=expected_version + 1,
+                graph_version=outcome.state.get("graph_version", CURRENT_GRAPH_VERSION),
             )
         )
         if updated.rowcount != 1:
@@ -143,6 +172,21 @@ def run_dispatch_once(
                 scope=sorted(principal.regions),
                 observed_at=moment,
             )
+        # Memory references (never authority): episode + session summary.
+        record_episode_in_session(
+            session,
+            principal.user_id,
+            run_id=run_id,
+            reference_id=run_id,
+            summary=f"Run {outcome.status}/{outcome.outcome}",
+            now=moment,
+        )
+        append_session_summary_in_session(
+            session,
+            principal.user_id,
+            f"Run {run_id}: {outcome.outcome}",
+            now=moment,
+        )
         append_event(
             session,
             run_id,

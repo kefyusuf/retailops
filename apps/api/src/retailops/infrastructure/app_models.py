@@ -217,3 +217,42 @@ class ChunkRow(AppBase):
     token_estimate: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     embedding_profile_id: Mapped[str] = mapped_column(String(128), nullable=False)
     embedding: Mapped[list[float]] = mapped_column(Vector(), nullable=False)
+
+
+class SessionRow(AppBase):
+    """Actor-owned session summary (MEMORY-SPEC: never authority)."""
+
+    __tablename__ = "sessions"
+
+    session_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    owner_id: Mapped[str] = mapped_column(
+        ForeignKey("users.user_id"), nullable=False, index=True
+    )
+    summary: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    last_accessed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class EpisodicRefRow(AppBase):
+    """Actor-scoped episodic reference to a past run/finding (never authority)."""
+
+    __tablename__ = "episodic_refs"
+
+    episodic_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    owner_id: Mapped[str] = mapped_column(
+        ForeignKey("users.user_id"), nullable=False, index=True
+    )
+    run_id: Mapped[str | None] = mapped_column(ForeignKey("runs.run_id"), nullable=True)
+    kind: Mapped[str] = mapped_column(String(32), nullable=False, default="run_outcome")
+    reference_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    summary: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )

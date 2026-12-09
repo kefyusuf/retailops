@@ -15,12 +15,14 @@ from zoneinfo import ZoneInfo
 from langgraph.graph import END, START, StateGraph
 
 from retailops.application.budget import BudgetExceeded, RunBudget
+from retailops.application.checkpoint_guard import CURRENT_GRAPH_VERSION
 from retailops.application.planning import Planner
 from retailops.domain.calculations import compute_coverage
 from retailops.infrastructure.erp_client import HttpErpClient
 from retailops.tools.gateway import ExecutionContext, ToolGateway, ToolResult
 
 STORE_TIMEZONE = ZoneInfo("Europe/Istanbul")
+GRAPH_VERSION = CURRENT_GRAPH_VERSION
 _SKU_RE = re.compile(r"\bSKU-\d{4}\b")
 _STORE_RE = re.compile(r"\b[A-Z]{3}-\d{3}\b")
 _FROM_TO_RE = re.compile(
@@ -46,6 +48,7 @@ class RunState(TypedDict, total=False):
     findings: list[dict[str, Any]]
     evidence_ids: list[str]
     tool_calls: list[str]
+    graph_version: str
 
 
 def _extract_entities(text: str) -> dict[str, Any]:
@@ -92,8 +95,9 @@ def build_graph(
     planner: Planner,
     budget: RunBudget | None = None,
     checkpointer: Any = None,
+    graph_version: str = GRAPH_VERSION,
 ) -> Any:
-    """Compile the bounded graph. `checkpointer` is wired in M3.3."""
+    """Compile the bounded graph; `checkpointer` is wired in M3.3 composition."""
     resolved_budget = budget or planner.budget
     caller = _ToolCaller(gateway, resolved_budget)
 
@@ -119,6 +123,7 @@ def build_graph(
             "intent": outcome.plan.intent,
             "steps": tuple(outcome.plan.steps),
             "step_index": 0,
+            "graph_version": graph_version,
             **entities,
         }
 
@@ -494,3 +499,38 @@ def build_graph(
         graph.add_conditional_edges(node, route_after_agent, step_router)
     graph.add_edge("finalize", END)
     return graph.compile(checkpointer=checkpointer)
+
+
+def assert_checkpoint_compatible(values: Any, expected_version: str) -> None:
+    """Refuse to resume a checkpoint written by an incompatible graph version."""
+    from retailops.application.checkpoint_guard import (
+        assert_checkpoint_compatible as _guard,
+    )
+
+    _guard(values, expected_version)
+
+
+class CheckpointedGraph:
+    """Context-manager wrapper: enters the saver, runs setup() once, compiles
+    the graph with that saver, and delegates invoke/get_state. The saver
+    context must stay open for the whole execution (worker composition)."""
+
+    def __init__(self, saver_cm: Any, graph_factory: Any) -> None:
+        self._saver_cm = saver_cm
+        self._graph_factory = graph_factory
+        self._graph: Any = None
+
+    def __enter__(self) -> "CheckpointedGraph":
+        saver = self._saver_cm.__enter__()
+        saver.setup()
+        self._graph = self._graph_factory(saver)
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> Any:
+        return self._saver_cm.__exit__(exc_type, exc, tb)
+
+    def invoke(self, input: Any, config: Any = None) -> Any:
+        return self._graph.invoke(input, config=config)
+
+    def get_state(self, config: Any) -> Any:
+        return self._graph.get_state(config)
