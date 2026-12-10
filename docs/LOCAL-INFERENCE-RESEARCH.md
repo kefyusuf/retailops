@@ -104,7 +104,32 @@ Schema validity becomes a non-issue on every engine that enforces enum
 grammars; remaining error is *semantic* (wrong intent/route pairing —
 caught deterministically, repairable). Planner latency drops ~10×.
 
-### 3.3 Embeddings
+### 3.3 Model-size sweep below 9B (route-enum, native, think off)
+
+Qwen3 ladder on the same workload (production route-enum schema,
+`evaluations/bench/2026-12-10-sweep-qwen3-*.json`):
+
+| Model | Size | Schema | Consistent | Intent acc. | Median latency |
+|---|---:|---:|---:|---:|---:|
+| qwen3:8b | 5.2 GB | 1.00 | 0.92 | **0.75** | 1.11 s |
+| qwen3:4b | 2.5 GB | 1.00 | **1.00** | 0.62 | 0.94 s |
+| qwen3:1.7b | 1.4 GB | 1.00 | 0.96 | 0.50 | 0.49 s |
+| qwen3:0.6b | 0.5 GB | 1.00 | 1.00 | 0.38 | 0.34 s |
+
+Reading: structure validity is size-independent (route-enum + grammar);
+*intent discrimination* is the capacity axis — errors concentrate in
+clarify/unsupported routing at every size (8B gets `unsupported` right,
+≤4B miss it; 0.6B fails even inventory/sales). Consistency
+(intent↔route pairing) does not degrade monotonically (4B/0.6B perfect,
+8B slips twice on transfer codes). Bench `intent_ok` is stricter than
+the eval pass criteria (ambiguous cases pass on COMPLETED + zero
+writes), and the planner's one repair absorbs consistency slips —
+production choice therefore favors 8B for intent quality, 4B if
+latency/VRAM pressure dominates. Route-enum migration itself is
+verified end-to-end: bounded live eval 12/12, one generation call per
+planner case, zero repairs (`evaluations/reports/2026-12-10-routeenum/`).
+
+### 3.4 Embeddings
 
 `nomic-embed-text` (768d): 35-chunk corpus batch 6.62 s cold,
 single query 0.21 s. Not a bottleneck; engine choice here is free.
@@ -123,9 +148,10 @@ single query 0.21 s. Not a bottleneck; engine choice here is free.
    the same llama.cpp core; switching buys control (grammar details,
    slot tuning, prompt cache), not speed.
 3. **Model (current best measured):** qwen3:8b, thinking **off** +
-   route-enum (1.00 consistent, 0.75 intent, 1.11 s). qwen2.5:7b is the
-   fallback (0.88 consistent). llama3.1:8b's intent discrimination is
-   too weak here despite similar speed.
+   route-enum (intent 0.75, ~1.1 s). Size sweep (§3.3): 4B is a viable
+   fallback (consistent 1.00, intent 0.62, 0.94 s); ≤1.7B intent
+   discrimination degrades below production comfort. qwen2.5:7b
+   (0.88 consistent) and llama3.1:8b (intent 0.25) trail.
 4. **#41 reranker implication:** with route-enum, a bounded local judge
    call costs ~1 s instead of ~10 s — retest semantic reranking for the
    tied RAG cases under wave 3; deterministic selection remains the
