@@ -28,7 +28,9 @@ class _StubExecutor:
 
 def test_runner_aggregates_usage_and_reports_per_case() -> None:
     cases = load_cases(ROOT / "evaluations" / "cases.jsonl")[:2]
-    report = run_evaluation(cases, _StubExecutor(), run_kind="live", model_id="qwen3:8b")
+    report = run_evaluation(
+        cases, _StubExecutor(), run_kind="live", model_id="qwen3:8b"
+    )
     payload = report.as_dict()
     assert payload["usage"]["input_tokens"] == 200
     assert payload["usage"]["output_tokens"] == 50

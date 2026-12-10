@@ -23,7 +23,10 @@ pytestmark = pytest.mark.live
 def _ollama_ready(model: str) -> bool:
     try:
         response = httpx.get(
-            os.getenv("RETAILOPS_OLLAMA_BASE_URL", "http://127.0.0.1:11434/v1").removesuffix("/v1") + "/api/tags",
+            os.getenv(
+                "RETAILOPS_OLLAMA_BASE_URL", "http://127.0.0.1:11434/v1"
+            ).removesuffix("/v1")
+            + "/api/tags",
             timeout=5,
         )
         names = {m["name"] for m in response.json().get("models", [])}
@@ -37,8 +40,12 @@ def test_ollama_structured_plan_and_embedding_smoke() -> None:
         environment="test",
         llm_provider="ollama",
         ollama_model=os.getenv("RETAILOPS_OLLAMA_MODEL", "qwen3:8b"),
-        ollama_embedding_model=os.getenv("RETAILOPS_OLLAMA_EMBEDDING_MODEL", "nomic-embed-text"),
-        ollama_base_url=os.getenv("RETAILOPS_OLLAMA_BASE_URL", "http://127.0.0.1:11434/v1"),
+        ollama_embedding_model=os.getenv(
+            "RETAILOPS_OLLAMA_EMBEDDING_MODEL", "nomic-embed-text"
+        ),
+        ollama_base_url=os.getenv(
+            "RETAILOPS_OLLAMA_BASE_URL", "http://127.0.0.1:11434/v1"
+        ),
     )
     if not _ollama_ready(settings.ollama_model):
         pytest.skip("ollama server/model not available (opt-in live test)")
