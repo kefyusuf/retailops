@@ -65,11 +65,20 @@ class OpenAIProvider:
         if request.system_prompt:
             messages.append({"role": "system", "content": request.system_prompt})
         messages.append({"role": "user", "content": request.user_prompt})
-        response = self._client.chat.completions.parse(
-            model=self.model,
-            messages=messages,
-            response_format=request.schema,
-        )
+        try:
+            response = self._client.chat.completions.parse(
+                model=self.model,
+                messages=messages,
+                response_format=request.schema,
+            )
+        except ValidationError as exc:
+            # SDK structured parse surfaces schema failures as pydantic
+            # ValidationError (observed with local models); map to
+            # ProviderOutputError so the planner repair attempt engages.
+            raise ProviderOutputError(
+                f"model output failed schema {request.schema.__name__}: {exc.errors()[0]['msg']}",
+                raw=None,
+            ) from exc
         message = response.choices[0].message
         parsed = getattr(message, "parsed", None)
         raw_text = getattr(message, "content", None)
@@ -105,11 +114,17 @@ class OpenAIProvider:
         if request.system_prompt:
             messages.append({"role": "system", "content": request.system_prompt})
         messages.append({"role": "user", "content": request.user_prompt})
-        response = self._client.responses.parse(
-            model=self.model,
-            input=messages,
-            text_format=request.schema,
-        )
+        try:
+            response = self._client.responses.parse(
+                model=self.model,
+                input=messages,
+                text_format=request.schema,
+            )
+        except ValidationError as exc:
+            raise ProviderOutputError(
+                f"model output failed schema {request.schema.__name__}: {exc.errors()[0]['msg']}",
+                raw=None,
+            ) from exc
         parsed = getattr(response, "output_parsed", None) or getattr(
             response, "parsed", None
         )

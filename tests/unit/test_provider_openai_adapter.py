@@ -33,6 +33,13 @@ class _StubChatCompletions:
 
     def parse(self, **kwargs):
         self.calls += 1
+        if self.mode == "invalid_output":
+            from pydantic import ValidationError
+
+            try:
+                _Out.model_validate({"value": "not-an-int"})
+            except ValidationError as exc:
+                raise exc
         if self.mode == "rate_limit":
             raise _http_error(429, "rate_limit")
         if self.mode == "chat_404":
@@ -128,6 +135,21 @@ def test_factory_ollama_is_keyless_local_provider() -> None:
     assert provider.provider_name == "ollama"
     assert provider.model == "qwen3:8b"
     assert provider.embedding_model == "nomic-embed-text"
+
+
+def test_chat_schema_validation_error_becomes_provider_output_error() -> None:
+    # Ollama/local models can emit schema-invalid structured output; the SDK
+    # surfaces pydantic ValidationError from parse(). The adapter must map it
+    # to ProviderOutputError so the planner's single repair attempt engages.
+    from retailops.providers.base import ProviderOutputError
+
+    provider = OpenAIProvider(
+        client=_StubClient("invalid_output"), model="gpt-test", embedding_model="embed-test"
+    )
+    with pytest.raises(ProviderOutputError):
+        provider.generate(
+            GenerationRequest(purpose="supervisor", user_prompt="plan", schema=_Out)
+        )
 
 
 def test_openai_adapter_rate_limit_is_retryable_provider_error() -> None:
