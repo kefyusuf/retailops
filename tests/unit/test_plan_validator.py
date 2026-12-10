@@ -104,6 +104,28 @@ def test_planner_repairs_unsupported_route_once() -> None:
     assert outcome.plan.steps == ["inventory"]
 
 
+def test_route_enum_schema_derives_steps() -> None:
+    # Route-enum structure (issue #46): one grammar-enforced enum field;
+    # steps are derived deterministically, never model-emitted arrays
+    # (models pad free arrays with duplicates — measured waves 1-2).
+    plan = AgentPlan(intent="sales", route="sales_inventory", summary="t")  # type: ignore[call-arg]
+    assert plan.steps == ["sales", "inventory"]
+    clarify = AgentPlan(intent="clarify", route="none", summary="t")  # type: ignore[call-arg]
+    assert clarify.steps == []
+    properties = AgentPlan.model_json_schema()["properties"]
+    assert "route" in properties
+    assert "steps" not in properties
+
+
+def test_route_intent_mismatch_rejected() -> None:
+    mismatched = AgentPlan(intent="inventory", route="sales", summary="t")  # type: ignore[call-arg]
+    with pytest.raises(PlanValidationError):
+        validate_plan_routes(mismatched)
+    none_with_steps_intent = AgentPlan(intent="inventory", route="none", summary="t")  # type: ignore[call-arg]
+    with pytest.raises(PlanValidationError):
+        validate_plan_routes(none_with_steps_intent)
+
+
 def test_planner_sends_route_table_system_prompt() -> None:
     # Local models need the deterministic route constraints in-context;
     # otherwise duplicate/invalid steps burn the single repair attempt.
