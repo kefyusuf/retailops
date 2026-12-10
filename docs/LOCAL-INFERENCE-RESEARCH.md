@@ -142,11 +142,15 @@ single query 0.21 s. Not a bottleneck; engine choice here is free.
    schema validity → 1.00 by construction) and it makes fast
    non-thinking models viable. Keep deterministic consistency validation
    + one repair; grammar guarantees shape, code guarantees routes.
-2. **Engine: keep Ollama until wave 3 proves otherwise.** Literature
-   says single-stream engines are within ~10%; our SLO is single-run
-   latency + validity, not aggregate throughput. Ollama already wraps
-   the same llama.cpp core; switching buys control (grammar details,
-   slot tuning, prompt cache), not speed.
+2. **Engine (wave 3 measured, §5):** single-stream parity confirmed
+   locally (llama-server ≈ LM Studio ≈ Ollama-native ≈ 1.1 s median);
+   **vLLM is flat under concurrency** (0.94→1.07 s median c1→c8) where
+   llama.cpp-family engines queue on slots (→2.9 s at c8). Production
+   adoption is config-only via the OpenAI-compatible provider
+   (base_url + dummy key + model) after the temperature pinning fix —
+   but vLLM costs Docker/WSL2 operations and 14.3 GB VRAM reservation,
+   and embeddings need a separate path (see §5). Default remains
+   Ollama; vLLM is the documented measured alternative.
 3. **Model (current best measured):** qwen3:8b, thinking **off** +
    route-enum (intent 0.75, ~1.1 s). Size sweep (§3.3): 4B is a viable
    fallback (consistent 1.00, intent 0.62, 0.94 s); ≤1.7B intent
@@ -157,21 +161,52 @@ single query 0.21 s. Not a bottleneck; engine choice here is free.
    tied RAG cases under wave 3; deterministic selection remains the
    default until a judge *measurably* beats 0.714 at recall ≥ 0.85.
 
-## 5. Wave 3 plan (engine shoot-out, same workload)
+## 5. Wave 3 results (engine shoot-out, same workload)
 
 Same 8 prompts × route-enum schema via OpenAI-compatible endpoints,
-concurrency 1/4/8, repeats ≥3; metrics: schema/consistency/intent,
-p50/p95 latency, tok/s, peak VRAM, startup time.
+temperature 0, repeats 3 (24 calls/level). Data:
+`evaluations/bench/2026-12-10-wave3-*.json`.
 
-1. **llama.cpp direct:** Windows CUDA release zip + unsloth
-   Qwen3-8B-GGUF Q4_K_M; `llama-server -ngl 99 --jinja -fa on
-   --kv-unified -np 4` + `response_format: json_schema` (grammar).
-2. **LM Studio server:** `lms server start`, load same-class GGUF.
-3. **vLLM (WSL2/Docker):** `vllm/vllm-openai` image, Qwen3-8B AWQ
-   (or NVFP4) checkpoint, `--structured-outputs` (xgrammar),
-   `--gpu-memory-utilization 0.85` cap for workstation sharing.
-   Expect: single-stream ≈ parity, concurrency win, 2-min startup —
-   adopt only if a concurrent-live requirement appears.
+| Engine (Qwen3-8B class) | c1 median / p95 | c4 median | c8 median | Schema | Route | Intent |
+|---|---:|---:|---:|---:|---:|---:|
+| Ollama native think-off (wave 2 ref) | 1.11 s | — | — | 1.00 | 0.92 | 0.75 |
+| llama-server b13145, GGUF Q4_K_M, `-np 4` | 1.11 s / 1.60 s | 1.62 s | 2.91 s | 1.00 | 1.00 | 0.62–0.75 |
+| LM Studio 0.4.30, same GGUF, `reasoning_effort=none` | 1.15 s / 1.36 s | 1.51 s | 2.93 s | 1.00 | 1.00 | 0.62 |
+| vLLM 0.33.0 Docker/WSL2, AWQ, no template kwargs | **0.94 s / 2.21 s** | **0.99 s** | **1.07 s** | 1.00 | 1.00 | 0.75 |
+
+Operational findings (all measured, all reproducible):
+
+- **llama-server + cudart gotcha:** the win-cuda zip alone silently
+  falls back to CPU (~9 tok/s, 1.7 GB VRAM); the separate
+  `cudart-llama-bin-win-cuda-*.zip` must be extracted alongside.
+  With it: 7.7 GB VRAM, ~48 tok/s decode.
+- **LM Studio ignores `chat_template_kwargs`** (thinking stayed on:
+  11.3 s median, schema 0.88); `reasoning_effort: "none"` works
+  (1.15 s, schema 1.00). Its `llama-server` subprocess also survives
+  `lms server stop` holding VRAM — kill by PID before other engines.
+- **vLLM template-kwargs degeneration:** sending
+  `enable_thinking=false` made policy/unsupported prompts loop
+  whitespace to `max_tokens` (schema 0.75, p95 ~20 s). Without kwargs
+  the AWQ chat template already defaults thinking off: perfect
+  scores and flat latency under concurrency (continuous batching).
+  Cold start ≈ 5 min incl. model download; `--gpu-memory-utilization
+  0.85` reserves 14.3 GB — workstation-hostile but predictable.
+- **Production adapter vs vLLM (config-only):** the repo planner ran
+  against vLLM via env config alone (3/4 prompts first-try ≤3 s);
+  the refund prompt then degenerated to 8192 tokens because the
+  adapter sent no temperature and vLLM used the model's
+  generation_config default (0.6). Adapter now pins
+  `temperature=0`, wires `max_output_tokens` (planner: 1024), and maps
+  `LengthFinishReasonError` to repair-eligible `ProviderOutputError`.
+  Re-probe: 4/4 first-attempt ≤1.44 s. (Unit: 130 passed.)
+
+Verdict: for single-run latency every engine is equivalent (~1.1 s);
+vLLM alone stays flat as concurrency rises. Adopt vLLM for generation
+only with eyes open on ops cost (Docker/WSL2 lifecycle, VRAM
+reservation, container-local model cache) and note embeddings still
+need a home (Ollama/nomic): the factory composes one provider for
+both surfaces today, so split generation/embedding composition is a
+follow-up before a full-report live run on vLLM.
 
 Re-run waves on every engine/model upgrade; versions in this space move
 monthly and yesterday's numbers expire (all bench JSONs are committed
