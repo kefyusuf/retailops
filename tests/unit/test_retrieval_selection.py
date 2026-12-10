@@ -20,10 +20,12 @@ def test_matched_term_count_prefix_semantics() -> None:
 def test_sentence_max_matched_prefers_co_located_terms() -> None:
     terms = ["compare", "equal", "complete", "periods", "sales"]
     colocated = "Compare equal complete periods in store local time. Flag declines."
-    scattered = "Compare floors. Equal shares matter. Complete the sales periods audit."
+    scattered = "Compare floors daily. Equal shares matter. Complete audits help sales."
     assert sentence_max_matched(colocated, terms) == 4
     assert sentence_max_matched(scattered, terms) == 2
-    assert matched_term_count(colocated, terms) == matched_term_count(scattered, terms) - 1
+    # Same total coverage, different co-location: precisely what the
+    # sentence-max feature adds over raw matched-term counting.
+    assert matched_term_count(colocated, terms) == matched_term_count(scattered, terms)
 
 
 def test_precision_threshold_majority_rule() -> None:
