@@ -66,10 +66,17 @@ class OpenAIProvider:
             messages.append({"role": "system", "content": request.system_prompt})
         messages.append({"role": "user", "content": request.user_prompt})
         try:
+            # Temperature pinned at 0: routing is classification-like, and
+            # local servers otherwise fall back to generation_config
+            # defaults (measured 0.6 on vLLM AWQ) that can degenerate.
+            chat_kwargs: dict[str, Any] = {"temperature": 0}
+            if request.max_output_tokens is not None:
+                chat_kwargs["max_tokens"] = request.max_output_tokens
             response = self._client.chat.completions.parse(
                 model=self.model,
                 messages=messages,
                 response_format=request.schema,
+                **chat_kwargs,
             )
         except ValidationError as exc:
             # SDK structured parse surfaces schema failures as pydantic
@@ -114,11 +121,15 @@ class OpenAIProvider:
         if request.system_prompt:
             messages.append({"role": "system", "content": request.system_prompt})
         messages.append({"role": "user", "content": request.user_prompt})
+        responses_kwargs: dict[str, Any] = {"temperature": 0}
+        if request.max_output_tokens is not None:
+            responses_kwargs["max_output_tokens"] = request.max_output_tokens
         try:
             response = self._client.responses.parse(
                 model=self.model,
                 input=messages,
                 text_format=request.schema,
+                **responses_kwargs,
             )
         except ValidationError as exc:
             raise ProviderOutputError(
@@ -169,12 +180,20 @@ class OpenAIProvider:
             pass  # chat surface absent on this endpoint — try responses
         except ProviderOutputError:
             raise
+        except openai.LengthFinishReasonError as exc:
+            raise ProviderOutputError(
+                "model output truncated before completing the schema", raw=None
+            ) from exc
         except openai.OpenAIError as exc:
             raise self._map_error(exc) from exc
         try:
             return self._generate_responses(request, started)
         except ProviderOutputError:
             raise
+        except openai.LengthFinishReasonError as exc:
+            raise ProviderOutputError(
+                "model output truncated before completing the schema", raw=None
+            ) from exc
         except openai.OpenAIError as exc:
             raise self._map_error(exc) from exc
 
