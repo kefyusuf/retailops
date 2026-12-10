@@ -17,12 +17,68 @@ docker compose exec -T -e RETAILOPS_SEED_PASSWORD=change-me-local-seed-password 
   api python -m retailops.infrastructure.seed
 # Web UI:      http://127.0.0.1:8080   (analyst-ist / the seed password above)
 # API health:  http://127.0.0.1:8000/health/ready
-# Traces:      docker compose --profile telemetry up -d  →  http://127.0.0.1:16686
+# Traces (optional): set the collector endpoint BEFORE `up`, then start the
+# telemetry profile — Jaeger UI: http://127.0.0.1:16686
+OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318 docker compose --profile telemetry up -d
 ```
 
 `make bootstrap|up|migrate|seed|test|demo|down` wraps the same commands.
 Demo credentials live only in the git-ignored `.env` (placeholders in
 `.env.example`); change them before any shared use.
+
+### Traces: exact opt-in, verification, troubleshooting
+
+Telemetry is optional and loopback-only (`127.0.0.1:16686` Jaeger UI,
+`127.0.0.1:4317/4318` collector on the host). Starting the profile alone is
+**not** enough: Compose passes `${OTEL_EXPORTER_OTLP_ENDPOINT:-}` to the API
+and worker, so without the variable their exporter endpoint is empty and no
+spans are sent (an open Jaeger UI proves nothing).
+
+```bash
+# bash / zsh
+OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318 docker compose --profile telemetry up -d --build
+# Windows PowerShell
+$env:OTEL_EXPORTER_OTLP_ENDPOINT = "http://otel-collector:4318"; docker compose --profile telemetry up -d --build
+```
+
+If the stack was already up without the variable, recreate API+worker with
+the variable still set (`docker compose up -d --force-recreate api worker`).
+Confirm both processes received it:
+
+```bash
+docker compose exec -T api sh -c 'echo $RETAILOPS_OTEL_EXPORTER_ENDPOINT'
+docker compose exec -T worker sh -c 'echo $RETAILOPS_OTEL_EXPORTER_ENDPOINT'
+# both: http://otel-collector:4318
+```
+
+Seed one request that reaches the worker (API paths are at the root; via the
+web proxy prefix them with `/api/v1`), wait for COMPLETED, then wait ~10 s
+(batch export) and verify one traceID carries both sides:
+
+```bash
+TOKEN=$(curl -s -X POST http://127.0.0.1:8000/auth/token -H 'Content-Type: application/json' \
+  -d '{"user_id":"analyst-ist","password":"change-me-local-seed-password"}' | jq -r .access_token)
+curl -s -X POST http://127.0.0.1:8000/runs -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"request_text":"Inventory risk for SKU-1042 at IST-001","client_idempotency_key":"jaeger-check-1"}'
+curl -s "http://127.0.0.1:16686/api/traces?service=retailops-ai&limit=30"
+```
+
+In the Jaeger UI (service `retailops-ai`) open the trace containing
+`POST /runs http receive` — the same traceID must also contain
+`retailops.run.execute`, `gen_ai.chat`, and `tool.*` spans. API and worker
+share the service name; tell them apart by the `service.instance.id`
+process tag (two distinct values, one trace). Verified 2026-12-10:
+trace `601b714e…` (run `run_1288bb55…` COMPLETED) carries API
+`POST /runs` spans and worker `retailops.run.execute`/`tool.*` spans —
+see `planning/evidence-issue40-jaeger-2026-12-10.md`.
+
+**Jaeger opens but shows no spans:** (1) endpoint env was unset when
+api/worker were created — set it and recreate (above); (2) collector or
+Jaeger container not running — `docker compose ps`; (3) wrong service
+filter — use `retailops-ai`; (4) export errors — `docker compose logs
+otel-collector api worker`; (5) host ports 16686/4317/4318 taken by another
+process. (6) Give it ~10 s after the run completes (batch processor).
 
 ## What is delivered (by milestone)
 
