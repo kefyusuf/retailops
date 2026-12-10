@@ -33,6 +33,15 @@ falls back to `responses.parse` only when the chat surface is absent:
 measured on Ollama, the Responses surface did not enforce the plan schema
 (free-text steps), while Chat Completions returned schema-valid plans.
 
+> **Research update (2026-12-10):** engine/model/output-structure waves
+> 1–2 are measured in [LOCAL-INFERENCE-RESEARCH.md](LOCAL-INFERENCE-RESEARCH.md).
+> Headlines: Qwen3 thinking costs ~9–11 s/plan vs ~1.1 s think-off; the
+> free `steps[]` array schema fails for every small model without
+> thinking (duplicate padding — grammars ignore `uniqueItems`), while a
+> route-enum schema is 100% schema-valid on all three measured models.
+> Engine choice (Ollama vs llama.cpp vs vLLM) is a wave-3 shoot-out;
+> single-stream literature shows parity within ~10%.
+
 ## Environment
 
 | Variable | Default | Meaning |
