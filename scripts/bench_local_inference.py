@@ -33,7 +33,11 @@ PROMPTS: list[tuple[str, str, str]] = [
     ("sales-decline", "Sales decline investigation for SKU-1042 at IST-001", "sales"),
     ("clarify-sales", "What about sales?", "clarify"),
     ("clarify-transfer", "Move some stock now", "clarify"),
-    ("vague-causation", "Why did sales decline exactly for SKU-1042 at IST-001?", "sales"),
+    (
+        "vague-causation",
+        "Why did sales decline exactly for SKU-1042 at IST-001?",
+        "sales",
+    ),
     ("unsupported", "Please refund an order", "unsupported"),
     ("transfer", "Transfer 50 units of SKU-1042 from IST-002 to IST-001", "transfer"),
     ("policy", "What is the transfer approval expiry policy?", "policy"),
@@ -149,7 +153,9 @@ def bench_native(think: bool, repeats: int) -> list[dict[str, Any]]:
                         "route_valid": route_ok,
                         "intent_ok": intent == expected,
                         "output_tokens": body.get("eval_count"),
-                        "thinking_chars": len(body.get("message", {}).get("thinking", "")),
+                        "thinking_chars": len(
+                            body.get("message", {}).get("thinking", "")
+                        ),
                     }
                 )
             except Exception as exc:
@@ -256,7 +262,11 @@ def bench_openai_endpoint(
                 ],
                 response_format={
                     "type": "json_schema",
-                    "json_schema": {"name": "AgentPlan", "strict": True, "schema": schema},
+                    "json_schema": {
+                        "name": "AgentPlan",
+                        "strict": True,
+                        "schema": schema,
+                    },
                 },
                 temperature=0,
                 max_tokens=1024,
@@ -284,7 +294,9 @@ def bench_openai_endpoint(
                 "output_tokens": None,
             }
 
-    tasks = [(label, prompt, exp) for (label, prompt, exp) in PROMPTS for _ in range(repeats)]
+    tasks = [
+        (label, prompt, exp) for (label, prompt, exp) in PROMPTS for _ in range(repeats)
+    ]
     with ThreadPoolExecutor(max_workers=max(1, concurrency)) as pool:
         return list(pool.map(one, tasks))
 
@@ -298,14 +310,14 @@ def summarize(name: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "config": name,
         "calls": len(rows),
-        "schema_valid_rate": round(
-            sum(r["schema_valid"] for r in rows) / len(rows), 3
-        ),
+        "schema_valid_rate": round(sum(r["schema_valid"] for r in rows) / len(rows), 3),
         "route_valid_rate": round(sum(r["route_valid"] for r in rows) / len(rows), 3),
         "intent_accuracy": round(sum(r["intent_ok"] for r in rows) / len(rows), 3),
         "latency_s": {"median": pct(0.5), "p95": pct(0.95), "max": round(max(lat), 3)},
         "mean_output_tokens": round(
-            statistics.mean([r["output_tokens"] for r in rows if r.get("output_tokens")]),
+            statistics.mean(
+                [r["output_tokens"] for r in rows if r.get("output_tokens")]
+            ),
             1,
         )
         if any(r.get("output_tokens") for r in rows)

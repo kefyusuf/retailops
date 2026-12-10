@@ -49,7 +49,9 @@ class _StubChatCompletions:
         return SimpleNamespace(
             choices=[SimpleNamespace(message=SimpleNamespace(parsed=_Out(value=7)))],
             model="gpt-test",
-            usage=SimpleNamespace(prompt_tokens=11, completion_tokens=4, total_tokens=15),
+            usage=SimpleNamespace(
+                prompt_tokens=11, completion_tokens=4, total_tokens=15
+            ),
         )
 
 
@@ -101,7 +103,9 @@ def test_chat_adapter_maps_parsed_and_usage() -> None:
 
 def test_chat_404_falls_back_to_responses() -> None:
     client = _StubClient("chat_404")
-    provider = OpenAIProvider(client=client, model="gpt-test", embedding_model="embed-test")
+    provider = OpenAIProvider(
+        client=client, model="gpt-test", embedding_model="embed-test"
+    )
     result = provider.generate(
         GenerationRequest(purpose="supervisor", user_prompt="plan", schema=_Out)
     )
@@ -144,7 +148,9 @@ def test_adapter_sends_zero_temperature_and_output_cap() -> None:
     # generation_config default of 0.6 was measured degenerating into an
     # 8192-token loop on vLLM), and the caller's output cap must be wired.
     client = _StubClient()
-    provider = OpenAIProvider(client=client, model="gpt-test", embedding_model="embed-test")
+    provider = OpenAIProvider(
+        client=client, model="gpt-test", embedding_model="embed-test"
+    )
     provider.generate(
         GenerationRequest(
             purpose="supervisor",
@@ -165,7 +171,9 @@ def test_chat_schema_validation_error_becomes_provider_output_error() -> None:
     from retailops.providers.base import ProviderOutputError
 
     provider = OpenAIProvider(
-        client=_StubClient("invalid_output"), model="gpt-test", embedding_model="embed-test"
+        client=_StubClient("invalid_output"),
+        model="gpt-test",
+        embedding_model="embed-test",
     )
     with pytest.raises(ProviderOutputError):
         provider.generate(

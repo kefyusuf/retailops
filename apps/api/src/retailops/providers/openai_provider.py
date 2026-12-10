@@ -56,11 +56,15 @@ class OpenAIProvider:
         if isinstance(exc, openai.APIStatusError):
             retryable = exc.status_code == 429 or exc.status_code >= 500
             return ProviderError(
-                "UPSTREAM_ERROR", f"provider status {exc.status_code}", retryable=retryable
+                "UPSTREAM_ERROR",
+                f"provider status {exc.status_code}",
+                retryable=retryable,
             )
         return ProviderError("PROVIDER_ERROR", str(exc), retryable=False)
 
-    def _generate_chat(self, request: GenerationRequest, started: float) -> GenerationResult:
+    def _generate_chat(
+        self, request: GenerationRequest, started: float
+    ) -> GenerationResult:
         messages: list[dict[str, str]] = []
         if request.system_prompt:
             messages.append({"role": "system", "content": request.system_prompt})
@@ -94,7 +98,8 @@ class OpenAIProvider:
                 parsed = request.schema.model_validate(json.loads(raw_text or ""))
             except (ValueError, ValidationError) as exc:
                 raise ProviderOutputError(
-                    f"model output failed schema {request.schema.__name__}", raw=raw_text
+                    f"model output failed schema {request.schema.__name__}",
+                    raw=raw_text,
                 ) from exc
         usage_obj = getattr(response, "usage", None)
         usage = (
@@ -145,7 +150,8 @@ class OpenAIProvider:
                 parsed = request.schema.model_validate(json.loads(raw_text or ""))
             except (ValueError, ValidationError) as exc:
                 raise ProviderOutputError(
-                    f"model output failed schema {request.schema.__name__}", raw=raw_text
+                    f"model output failed schema {request.schema.__name__}",
+                    raw=raw_text,
                 ) from exc
         elif not isinstance(parsed, request.schema):
             try:
@@ -203,7 +209,9 @@ class OpenAIProvider:
                 model=self.embedding_model, input=texts
             )
         except openai.OpenAIError as exc:
-            raise self._map_error(exc) if not isinstance(exc, ProviderError) else exc from exc
+            raise (
+                self._map_error(exc) if not isinstance(exc, ProviderError) else exc
+            ) from exc
         items = sorted(response.data, key=lambda d: d.index)
         vectors = [[float(v) for v in item.embedding] for item in items]
         return EmbeddingResult(
