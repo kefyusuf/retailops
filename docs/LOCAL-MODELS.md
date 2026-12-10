@@ -56,6 +56,32 @@ Inside Compose on Windows/macOS use
 host use the host loopback/gateway address of your Ollama bind. Keep Ollama
 bound to loopback: it has no authentication of its own.
 
+## Measured alternative: vLLM via Docker (WSL2)
+
+Wave-3 shoot-out ([LOCAL-INFERENCE-RESEARCH.md](LOCAL-INFERENCE-RESEARCH.md) §5):
+vLLM 0.33.0 (AWQ) matched schema/route validity 1.00 at the lowest,
+flattest latency (median 0.94 s @c1 → 1.07 s @c8). It is usable today
+**by configuration only** through the OpenAI-compatible provider:
+
+```bash
+docker run -d --gpus all -p 8002:8000 --name retailops-vllm \
+  -e VLLM_NO_USAGE_STATS=1 vllm/vllm-openai:v0.33.0 \
+  --model Qwen/Qwen3-8B-AWQ --max-model-len 8192 --gpu-memory-utilization 0.85
+
+RETAILOPS_LLM_PROVIDER=openai \
+RETAILOPS_OPENAI_BASE_URL=http://127.0.0.1:8002/v1 \
+RETAILOPS_OPENAI_API_KEY=dummy-local \
+RETAILOPS_LLM_MODEL=Qwen/Qwen3-8B-AWQ \
+  # planner only; RAG embeddings still need an embedding-capable provider
+```
+
+Caveats measured: do **not** send `chat_template_kwargs`
+(enable_thinking) to this vLLM/AWQ stack (whitespace-loop degeneration
+on some prompts); the adapter pins temperature=0 and caps output
+tokens. VRAM reservation is 85% of the card and cold start is minutes
+(model download + compile). The deterministic fake provider remains
+the default everywhere.
+
 ## Smoke test (opt-in, never in deterministic CI)
 
 ```bash

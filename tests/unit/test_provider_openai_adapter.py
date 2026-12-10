@@ -30,9 +30,11 @@ class _StubChatCompletions:
     def __init__(self, mode: str) -> None:
         self.mode = mode
         self.calls = 0
+        self.last_kwargs: dict = {}
 
     def parse(self, **kwargs):
         self.calls += 1
+        self.last_kwargs = kwargs
         if self.mode == "invalid_output":
             from pydantic import ValidationError
 
@@ -47,7 +49,9 @@ class _StubChatCompletions:
         return SimpleNamespace(
             choices=[SimpleNamespace(message=SimpleNamespace(parsed=_Out(value=7)))],
             model="gpt-test",
-            usage=SimpleNamespace(prompt_tokens=11, completion_tokens=4, total_tokens=15),
+            usage=SimpleNamespace(
+                prompt_tokens=11, completion_tokens=4, total_tokens=15
+            ),
         )
 
 
@@ -99,7 +103,9 @@ def test_chat_adapter_maps_parsed_and_usage() -> None:
 
 def test_chat_404_falls_back_to_responses() -> None:
     client = _StubClient("chat_404")
-    provider = OpenAIProvider(client=client, model="gpt-test", embedding_model="embed-test")
+    provider = OpenAIProvider(
+        client=client, model="gpt-test", embedding_model="embed-test"
+    )
     result = provider.generate(
         GenerationRequest(purpose="supervisor", user_prompt="plan", schema=_Out)
     )
@@ -137,6 +143,27 @@ def test_factory_ollama_is_keyless_local_provider() -> None:
     assert provider.embedding_model == "nomic-embed-text"
 
 
+def test_adapter_sends_zero_temperature_and_output_cap() -> None:
+    # Deterministic routing: temperature must be pinned (a local server's
+    # generation_config default of 0.6 was measured degenerating into an
+    # 8192-token loop on vLLM), and the caller's output cap must be wired.
+    client = _StubClient()
+    provider = OpenAIProvider(
+        client=client, model="gpt-test", embedding_model="embed-test"
+    )
+    provider.generate(
+        GenerationRequest(
+            purpose="supervisor",
+            user_prompt="plan",
+            schema=_Out,
+            max_output_tokens=256,
+        )
+    )
+    kwargs = client.chat.completions.last_kwargs
+    assert kwargs.get("temperature") == 0
+    assert kwargs.get("max_tokens") == 256
+
+
 def test_chat_schema_validation_error_becomes_provider_output_error() -> None:
     # Ollama/local models can emit schema-invalid structured output; the SDK
     # surfaces pydantic ValidationError from parse(). The adapter must map it
@@ -144,7 +171,9 @@ def test_chat_schema_validation_error_becomes_provider_output_error() -> None:
     from retailops.providers.base import ProviderOutputError
 
     provider = OpenAIProvider(
-        client=_StubClient("invalid_output"), model="gpt-test", embedding_model="embed-test"
+        client=_StubClient("invalid_output"),
+        model="gpt-test",
+        embedding_model="embed-test",
     )
     with pytest.raises(ProviderOutputError):
         provider.generate(

@@ -55,8 +55,16 @@ def live_provider_config(settings: Any) -> tuple[bool, str, str, bool]:
             "local Ollama (keyless, synthetic data only)",
             True,
         )
-    if provider_name == "openai" and getattr(settings, "openai_api_key", None) is not None:
-        return (True, str(getattr(settings, "llm_model", "gpt-4.1-mini")), "openai", False)
+    if (
+        provider_name == "openai"
+        and getattr(settings, "openai_api_key", None) is not None
+    ):
+        return (
+            True,
+            str(getattr(settings, "llm_model", "gpt-4.1-mini")),
+            "openai",
+            False,
+        )
     return (
         False,
         str(getattr(settings, "llm_model", "gpt-4.1-mini")),
@@ -186,7 +194,9 @@ def _render_markdown(combined: dict[str, Any]) -> str:
     if combined.get("evaluated_commit"):
         lines.append(f"- Evaluated commit: {combined['evaluated_commit']}")
     if live.get("case_ids"):
-        lines.append(f"- Cases ({len(live['case_ids'])}): {', '.join(live['case_ids'])}")
+        lines.append(
+            f"- Cases ({len(live['case_ids'])}): {', '.join(live['case_ids'])}"
+        )
     if live.get("usage"):
         lines.append(f"- Usage: {json.dumps(live['usage'], sort_keys=True)}")
     lines.append(
@@ -548,7 +558,9 @@ def main(argv: list[str] | None = None) -> int:
     baseline_live_summary: dict[str, Any] | None = None
     if _eligible:
         live_cases = bounded_live_cases(cases, args.live_max_cases)
-        live_repeats = args.live_repeats if args.live_repeats is not None else args.repeats
+        live_repeats = (
+            args.live_repeats if args.live_repeats is not None else args.repeats
+        )
         live_reports = [
             run_evaluation(live_cases, executor, run_kind="live", model_id=_model_id)
             for _ in range(max(1, live_repeats))

@@ -42,7 +42,9 @@ class EvaluationReport:
             "estimated_tokens": sum(o.estimated_tokens for o in self.outcomes),
             "generation_calls": sum(o.generation_calls for o in self.outcomes),
             "cases_with_unknown_usage": sum(
-                1 for o in self.outcomes if o.generation_calls > 0 and o.input_tokens is None
+                1
+                for o in self.outcomes
+                if o.generation_calls > 0 and o.input_tokens is None
             ),
         }
         return {

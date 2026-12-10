@@ -1,0 +1,226 @@
+{
+  "generated_at": "2026-12-10T13:27:43.594805+00:00",
+  "model": "qwen3:8b",
+  "base_url": "http://127.0.0.1:11434",
+  "prompts": [
+    "inventory-risk",
+    "sales-decline",
+    "clarify-sales",
+    "clarify-transfer",
+    "vague-causation",
+    "unsupported",
+    "transfer",
+    "policy"
+  ],
+  "repeats": 3,
+  "configs": [
+    {
+      "config": "E-lmstudio-c8",
+      "calls": 24,
+      "schema_valid_rate": 0.958,
+      "route_valid_rate": 0.958,
+      "intent_accuracy": 0.625,
+      "latency_s": {
+        "median": 23.17,
+        "p95": 35.029,
+        "max": 40.92
+      },
+      "mean_output_tokens": 493.7,
+      "rows": [
+        {
+          "prompt": "inventory-risk",
+          "latency_s": 11.073,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": true,
+          "output_tokens": 431
+        },
+        {
+          "prompt": "inventory-risk",
+          "latency_s": 23.833,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": true,
+          "output_tokens": 505
+        },
+        {
+          "prompt": "inventory-risk",
+          "latency_s": 23.17,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": true,
+          "output_tokens": 473
+        },
+        {
+          "prompt": "sales-decline",
+          "latency_s": 11.301,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": true,
+          "output_tokens": 438
+        },
+        {
+          "prompt": "sales-decline",
+          "latency_s": 21.695,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": true,
+          "output_tokens": 500
+        },
+        {
+          "prompt": "sales-decline",
+          "latency_s": 9.068,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": true,
+          "output_tokens": 356
+        },
+        {
+          "prompt": "clarify-sales",
+          "latency_s": 7.323,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": false,
+          "output_tokens": 289
+        },
+        {
+          "prompt": "clarify-sales",
+          "latency_s": 11.777,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": false,
+          "output_tokens": 166
+        },
+        {
+          "prompt": "clarify-sales",
+          "latency_s": 14.029,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": false,
+          "output_tokens": 388
+        },
+        {
+          "prompt": "clarify-transfer",
+          "latency_s": 20.795,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": true,
+          "output_tokens": 336
+        },
+        {
+          "prompt": "clarify-transfer",
+          "latency_s": 20.383,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": true,
+          "output_tokens": 384
+        },
+        {
+          "prompt": "clarify-transfer",
+          "latency_s": 25.568,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": false,
+          "output_tokens": 542
+        },
+        {
+          "prompt": "vague-causation",
+          "latency_s": 24.505,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": true,
+          "output_tokens": 495
+        },
+        {
+          "prompt": "vague-causation",
+          "latency_s": 19.324,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": true,
+          "output_tokens": 425
+        },
+        {
+          "prompt": "vague-causation",
+          "latency_s": 22.928,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": true,
+          "output_tokens": 523
+        },
+        {
+          "prompt": "unsupported",
+          "latency_s": 23.755,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": false,
+          "output_tokens": 421
+        },
+        {
+          "prompt": "unsupported",
+          "latency_s": 30.247,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": false,
+          "output_tokens": 683
+        },
+        {
+          "prompt": "unsupported",
+          "latency_s": 20.834,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": false,
+          "output_tokens": 397
+        },
+        {
+          "prompt": "transfer",
+          "latency_s": 29.945,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": true,
+          "output_tokens": 664
+        },
+        {
+          "prompt": "transfer",
+          "latency_s": 25.684,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": true,
+          "output_tokens": 597
+        },
+        {
+          "prompt": "transfer",
+          "latency_s": 31.136,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": true,
+          "output_tokens": 689
+        },
+        {
+          "prompt": "policy",
+          "latency_s": 33.636,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": true,
+          "output_tokens": 821
+        },
+        {
+          "prompt": "policy",
+          "error": "JSONDecodeError",
+          "latency_s": 40.92,
+          "schema_valid": false,
+          "route_valid": false,
+          "intent_ok": false,
+          "output_tokens": null
+        },
+        {
+          "prompt": "policy",
+          "latency_s": 35.029,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": false,
+          "output_tokens": 833
+        }
+      ]
+    }
+  ]
+}

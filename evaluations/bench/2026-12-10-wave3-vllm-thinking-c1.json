@@ -1,0 +1,97 @@
+{
+  "generated_at": "2026-12-10T22:34:26.111428+00:00",
+  "model": "qwen3:8b",
+  "base_url": "http://127.0.0.1:11434",
+  "prompts": [
+    "inventory-risk",
+    "sales-decline",
+    "clarify-sales",
+    "clarify-transfer",
+    "vague-causation",
+    "unsupported",
+    "transfer",
+    "policy"
+  ],
+  "repeats": 1,
+  "configs": [
+    {
+      "config": "E-vllm-thinking-c1",
+      "calls": 8,
+      "schema_valid_rate": 1.0,
+      "route_valid_rate": 1.0,
+      "intent_accuracy": 0.75,
+      "latency_s": {
+        "median": 0.944,
+        "p95": 2.215,
+        "max": 2.215
+      },
+      "mean_output_tokens": 50.1,
+      "rows": [
+        {
+          "prompt": "inventory-risk",
+          "latency_s": 0.766,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": true,
+          "output_tokens": 34
+        },
+        {
+          "prompt": "sales-decline",
+          "latency_s": 0.944,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": true,
+          "output_tokens": 46
+        },
+        {
+          "prompt": "clarify-sales",
+          "latency_s": 1.28,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": false,
+          "output_tokens": 63
+        },
+        {
+          "prompt": "clarify-transfer",
+          "latency_s": 0.619,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": false,
+          "output_tokens": 30
+        },
+        {
+          "prompt": "vague-causation",
+          "latency_s": 0.783,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": true,
+          "output_tokens": 38
+        },
+        {
+          "prompt": "unsupported",
+          "latency_s": 0.58,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": true,
+          "output_tokens": 28
+        },
+        {
+          "prompt": "transfer",
+          "latency_s": 1.059,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": true,
+          "output_tokens": 52
+        },
+        {
+          "prompt": "policy",
+          "latency_s": 2.215,
+          "schema_valid": true,
+          "route_valid": true,
+          "intent_ok": true,
+          "output_tokens": 110
+        }
+      ]
+    }
+  ]
+}

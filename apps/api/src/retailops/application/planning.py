@@ -150,6 +150,9 @@ class Planner:
                 user_prompt=prompt,
                 schema=AgentPlan,
                 system_prompt=_ROUTE_GUIDANCE,
+                # Route-enum output is ~60 tokens; 1024 leaves thinking
+                # headroom while bounding degenerate generations.
+                max_output_tokens=1024,
             )
             try:
                 result = self._provider.generate(request)

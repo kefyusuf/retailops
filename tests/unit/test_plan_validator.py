@@ -150,7 +150,12 @@ def test_planner_fails_after_one_repair() -> None:
     provider = FakeProvider(
         responses=[
             {"schema_version": 1, "intent": "nope", "route": "none", "summary": "bad"},
-            {"schema_version": 1, "intent": "alsono", "route": "none", "summary": "bad2"},
+            {
+                "schema_version": 1,
+                "intent": "alsono",
+                "route": "none",
+                "summary": "bad2",
+            },
         ]
     )
     with pytest.raises((ProviderOutputError, PlanValidationError)):

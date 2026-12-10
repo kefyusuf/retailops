@@ -33,7 +33,11 @@ PROMPTS: list[tuple[str, str, str]] = [
     ("sales-decline", "Sales decline investigation for SKU-1042 at IST-001", "sales"),
     ("clarify-sales", "What about sales?", "clarify"),
     ("clarify-transfer", "Move some stock now", "clarify"),
-    ("vague-causation", "Why did sales decline exactly for SKU-1042 at IST-001?", "sales"),
+    (
+        "vague-causation",
+        "Why did sales decline exactly for SKU-1042 at IST-001?",
+        "sales",
+    ),
     ("unsupported", "Please refund an order", "unsupported"),
     ("transfer", "Transfer 50 units of SKU-1042 from IST-002 to IST-001", "transfer"),
     ("policy", "What is the transfer approval expiry policy?", "policy"),
@@ -149,7 +153,9 @@ def bench_native(think: bool, repeats: int) -> list[dict[str, Any]]:
                         "route_valid": route_ok,
                         "intent_ok": intent == expected,
                         "output_tokens": body.get("eval_count"),
-                        "thinking_chars": len(body.get("message", {}).get("thinking", "")),
+                        "thinking_chars": len(
+                            body.get("message", {}).get("thinking", "")
+                        ),
                     }
                 )
             except Exception as exc:
@@ -219,6 +225,82 @@ def bench_route_enum(repeats: int) -> list[dict[str, Any]]:
     return rows
 
 
+def bench_openai_endpoint(
+    *,
+    name: str,
+    base_url: str,
+    model_id: str,
+    repeats: int,
+    concurrency: int,
+    think_off: bool = True,
+    reasoning_effort_none: bool = False,
+) -> list[dict[str, Any]]:
+    """Config E: any OpenAI-compatible engine (llama-server, LM Studio, vLLM).
+
+    Uses response_format json_schema (grammar-enforced where supported) and
+    chat_template_kwargs enable_thinking=false when think_off is set.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    client = openai.OpenAI(base_url=base_url, api_key="bench", timeout=300)
+    schema = AgentPlan.model_json_schema()
+
+    def one(task: tuple[str, str, str]) -> dict[str, Any]:
+        label, prompt, expected = task
+        kwargs: dict[str, Any] = {}
+        if reasoning_effort_none:
+            kwargs["reasoning_effort"] = "none"
+        elif think_off:
+            kwargs["extra_body"] = {"chat_template_kwargs": {"enable_thinking": False}}
+        started = time.perf_counter()
+        try:
+            resp = client.chat.completions.create(
+                model=model_id,
+                messages=[
+                    {"role": "system", "content": _ROUTE_GUIDANCE},
+                    {"role": "user", "content": prompt},
+                ],
+                response_format={
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": "AgentPlan",
+                        "strict": True,
+                        "schema": schema,
+                    },
+                },
+                temperature=0,
+                max_tokens=1024,
+                **kwargs,
+            )
+            content = resp.choices[0].message.content or ""
+            schema_ok, route_ok, intent = _check(json.loads(content))
+            usage = getattr(resp, "usage", None)
+            return {
+                "prompt": label,
+                "latency_s": round(time.perf_counter() - started, 3),
+                "schema_valid": schema_ok,
+                "route_valid": route_ok,
+                "intent_ok": intent == expected,
+                "output_tokens": getattr(usage, "completion_tokens", None),
+            }
+        except Exception as exc:
+            return {
+                "prompt": label,
+                "error": type(exc).__name__,
+                "latency_s": round(time.perf_counter() - started, 3),
+                "schema_valid": False,
+                "route_valid": False,
+                "intent_ok": False,
+                "output_tokens": None,
+            }
+
+    tasks = [
+        (label, prompt, exp) for (label, prompt, exp) in PROMPTS for _ in range(repeats)
+    ]
+    with ThreadPoolExecutor(max_workers=max(1, concurrency)) as pool:
+        return list(pool.map(one, tasks))
+
+
 def summarize(name: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
     lat = sorted(r["latency_s"] for r in rows)
 
@@ -228,14 +310,14 @@ def summarize(name: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "config": name,
         "calls": len(rows),
-        "schema_valid_rate": round(
-            sum(r["schema_valid"] for r in rows) / len(rows), 3
-        ),
+        "schema_valid_rate": round(sum(r["schema_valid"] for r in rows) / len(rows), 3),
         "route_valid_rate": round(sum(r["route_valid"] for r in rows) / len(rows), 3),
         "intent_accuracy": round(sum(r["intent_ok"] for r in rows) / len(rows), 3),
         "latency_s": {"median": pct(0.5), "p95": pct(0.95), "max": round(max(lat), 3)},
         "mean_output_tokens": round(
-            statistics.mean([r["output_tokens"] for r in rows if r.get("output_tokens")]),
+            statistics.mean(
+                [r["output_tokens"] for r in rows if r.get("output_tokens")]
+            ),
             1,
         )
         if any(r.get("output_tokens") for r in rows)
@@ -261,6 +343,26 @@ def main() -> int:
         help="bench only config D (route-enum)",
     )
     parser.add_argument(
+        "--engine-openai",
+        default=None,
+        help="config E: OpenAI-compatible base URL (e.g. http://127.0.0.1:8081/v1)",
+    )
+    parser.add_argument("--engine-model", default=None, help="config E model id/alias")
+    parser.add_argument("--engine-name", default="engine", help="config E label prefix")
+    parser.add_argument(
+        "--concurrency", type=int, default=1, help="config E parallel workers"
+    )
+    parser.add_argument(
+        "--thinking-on",
+        action="store_true",
+        help="config E: do not send enable_thinking=false",
+    )
+    parser.add_argument(
+        "--reasoning-effort-none",
+        action="store_true",
+        help="config E: send reasoning_effort=none instead of chat_template_kwargs",
+    )
+    parser.add_argument(
         "--model",
         default=MODEL,
         help="Ollama model id (also recorded in the output file)",
@@ -274,7 +376,22 @@ def main() -> int:
     MODEL = args.model
 
     results = []
-    if args.route_enum_only:
+    if args.engine_openai:
+        results.append(
+            summarize(
+                f"E-{args.engine_name}-c{args.concurrency}",
+                bench_openai_endpoint(
+                    name=args.engine_name,
+                    base_url=args.engine_openai,
+                    model_id=args.engine_model or MODEL,
+                    repeats=args.repeats,
+                    concurrency=args.concurrency,
+                    think_off=not args.thinking_on,
+                    reasoning_effort_none=args.reasoning_effort_none,
+                ),
+            )
+        )
+    elif args.route_enum_only:
         results.append(
             summarize("D-route-enum-thinkoff", bench_route_enum(args.repeats))
         )
