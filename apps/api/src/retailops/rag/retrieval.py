@@ -6,7 +6,6 @@ corpus, ADR-003); FTS uses the english config for non-Turkish documents and
 the turkish config for Turkish ones. RRF k=60 with chunk_id tie-break.
 """
 
-import math
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -88,21 +87,31 @@ def sentence_max_matched(text: str, terms: list[str]) -> int:
 
 
 def precision_threshold(term_count: int) -> int:
-    """Majority-of-terms evidence bar (all terms for 1-2 term queries)."""
-    if term_count <= 2:
-        return max(1, term_count)
-    return max(2, math.ceil(term_count / 2))
+    """Floor evidence bar: at least 2 matched terms (1 for 1-term queries).
+
+    Coverage beyond the floor is RELATIVE to the best candidate (see
+    select_precise_citations): an absolute majority-of-terms bar breaks
+    natural queries whose entity tokens (SKU/store ids) never appear in
+    policy chunks — measured regression: demo transfer queries abstained
+    outright, so no proposal was ever created (Playwright UC-03).
+    """
+    return 1 if term_count <= 1 else 2
 
 
 def select_precise_citations(
     candidates: list[ScoredChunk], *, term_count: int
 ) -> list[ScoredChunk]:
-    """Drop tangential chunks: below majority term coverage, terms scattered
-    across sentences (vs the best candidate), or FTS rank far below the best
-    candidate. Genuinely tied chunks are kept — selection never invents
+    """Drop tangential chunks: coverage far below the best candidate
+    (relative bar: best_matched - 2), terms scattered across sentences
+    (vs the best candidate), or FTS rank far below the best candidate.
+    Genuinely tied chunks are kept — selection never invents
     distinctions the evidence does not support."""
-    threshold = precision_threshold(term_count)
-    pool = [c for c in candidates if c.matched >= threshold]
+    floor = precision_threshold(term_count)
+    pool = [c for c in candidates if c.matched >= floor]
+    if not pool:
+        return []
+    coverage_bar = max(floor, max(c.matched for c in pool) - 2)
+    pool = [c for c in pool if c.matched >= coverage_bar]
     if not pool:
         return []
     best_sentence = max(c.sentence_max for c in pool)
@@ -238,7 +247,10 @@ class RetrievalService:
                     fts_rank_by_chunk[row[0].chunk_id] = float(row[6])
 
             fts_candidates.sort(
-                key=lambda r: (-fts_rank_by_chunk.get(r[0].chunk_id, 0.0), r[0].chunk_id)
+                key=lambda r: (
+                    -fts_rank_by_chunk.get(r[0].chunk_id, 0.0),
+                    r[0].chunk_id,
+                )
             )
             fts_rows = fts_candidates[:CANDIDATE_LIMIT]
 
@@ -247,10 +259,14 @@ class RetrievalService:
             # are noise, not evidence.
             _threshold = precision_threshold(len(terms))
             fts_rows = [
-                r for r in fts_rows if matched_term_count(r[0].text, terms) >= _threshold
+                r
+                for r in fts_rows
+                if matched_term_count(r[0].text, terms) >= _threshold
             ]
             vector_rows = [
-                r for r in vector_rows if matched_term_count(r[0].text, terms) >= _threshold
+                r
+                for r in vector_rows
+                if matched_term_count(r[0].text, terms) >= _threshold
             ]
 
             if not fts_rows:
@@ -282,7 +298,8 @@ class RetrievalService:
                 for cid in ordered_ids
             ]
             ordered_ids = [
-                c.chunk_id for c in select_precise_citations(scored, term_count=len(terms))
+                c.chunk_id
+                for c in select_precise_citations(scored, term_count=len(terms))
             ]
             citations: list[Citation] = []
             for cid in ordered_ids:
