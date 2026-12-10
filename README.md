@@ -5,8 +5,8 @@ A production-oriented reference implementation for governed, observable, evaluat
 units (M0–M6) implemented and VERIFIED with evidence in `planning/`.
 Loopback demo only; not a production-certified system and not a representation
 of any real retailer's internal infrastructure. See [RELEASE.md](docs/RELEASE.md)
-for the measured quality gates, known misses (citation_correctness 0.481 FAIL)
-and the BLOCKED live-model measurement.
+for the measured quality gates, known misses (citation_correctness 0.714 FAIL)
+and the bounded local-model live measurement.
 
 ## Quickstart
 
@@ -18,7 +18,9 @@ docker compose exec -T api python -m retailops.rag.seed
 docker compose exec -T -e RETAILOPS_SEED_PASSWORD=change-me-local-seed-password \
   api python -m retailops.infrastructure.seed
 # Web UI http://127.0.0.1:8080 · API http://127.0.0.1:8000/health/ready
-# Traces: docker compose --profile telemetry up -d  →  http://127.0.0.1:16686
+# Traces (optional; endpoint env must be set BEFORE up):
+OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318 docker compose --profile telemetry up -d
+# Jaeger UI http://127.0.0.1:16686 — verification + troubleshooting in RELEASE.md
 ```
 
 Or `make demo` (bootstrap + up + migrate + seed). Quality gates:
