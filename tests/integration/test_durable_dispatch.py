@@ -278,7 +278,7 @@ def _graph_factory(principal: Principal):
             {
                 "schema_version": 1,
                 "intent": "inventory",
-                "steps": ["inventory"],
+                "route": "inventory",
                 "summary": "t",
             }
         ]

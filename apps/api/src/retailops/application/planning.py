@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from opentelemetry import trace
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 from retailops.application.budget import RunBudget
 from retailops.providers.base import (
@@ -15,6 +15,20 @@ from retailops.providers.base import (
 
 Intent = Literal["inventory", "sales", "transfer", "policy", "clarify", "unsupported"]
 Step = Literal["inventory", "sales", "policy"]
+# Route-enum output structure (issue #46, measured waves 1-2): the model
+# emits exactly one route code; steps are derived deterministically.
+# A free steps[] array cannot be grammar-constrained for uniqueness
+# (engines ignore uniqueItems) and small models pad it with duplicates.
+Route = Literal[
+    "inventory",
+    "sales",
+    "sales_inventory",
+    "transfer_inventory_policy",
+    "transfer_inventory_sales_policy",
+    "transfer_sales_inventory_policy",
+    "policy",
+    "none",
+]
 
 # Deterministic route table (AGENT-CONTRACT). Anything else is rejected.
 _ALLOWED_ROUTES: dict[str, set[tuple[str, ...]]] = {
@@ -30,18 +44,39 @@ _ALLOWED_ROUTES: dict[str, set[tuple[str, ...]]] = {
     "unsupported": {()},
 }
 
-# Deterministic constraints restated for the model (derived from the table
-# above so guidance cannot drift from validation). Local models measured
-# without this emitted duplicate/invalid steps and burned the repair attempt.
-_ROUTE_GUIDANCE = "You plan retail operations. intent must be one of: " + ", ".join(
-    sorted(_ALLOWED_ROUTES)
-) + ". Allowed steps per intent (exact, unique, in this order): " + "; ".join(
-    f"{intent} -> {sorted('/'.join(route) if route else '(none)' for route in routes)}"
-    for intent, routes in sorted(_ALLOWED_ROUTES.items())
-) + ". Rules: steps must be unique and must exactly match one allowed route for "
-"the intent; use intent=clarify with no steps when the request is ambiguous or "
-"missing required details; use intent=unsupported with no steps only for "
-"out-of-scope requests; never invent tools, stores, SKUs or quantities."
+
+def _route_code(intent: str, steps: tuple[str, ...]) -> str:
+    if not steps:
+        return "none"
+    if intent == "transfer":
+        return "transfer_" + "_".join(steps)
+    return "_".join(steps)
+
+
+# Derived from the route table so codes/steps/intent cannot drift apart.
+_ROUTE_STEPS: dict[str, tuple[str, ...]] = {}
+_ROUTE_INTENT: dict[str, str] = {}
+for _intent, _routes in _ALLOWED_ROUTES.items():
+    for _steps in _routes:
+        _code = _route_code(_intent, _steps)
+        _ROUTE_STEPS[_code] = _steps
+        if _steps:
+            _ROUTE_INTENT[_code] = _intent
+del _intent, _routes, _steps, _code
+
+# Deterministic constraints restated for the model (derived above).
+_ROUTE_GUIDANCE = (
+    "You plan retail operations. Choose intent and exactly one route code. "
+    "Routes: "
+    + "; ".join(
+        f"{code} (intent={_ROUTE_INTENT[code]}, steps={'>'.join(_ROUTE_STEPS[code])})"
+        for code in sorted(_ROUTE_INTENT)
+    )
+    + "; none (no steps, intent=clarify or unsupported). "
+    "Use route=none with intent=clarify when the request is ambiguous or "
+    "missing required details; route=none with intent=unsupported only for "
+    "out-of-scope requests. Never invent tools, stores, SKUs or quantities."
+)
 
 
 class AgentPlan(BaseModel):
@@ -49,15 +84,13 @@ class AgentPlan(BaseModel):
 
     schema_version: Literal[1] = 1
     intent: Intent
-    steps: list[Step] = Field(max_length=4)
+    route: Route
     summary: str = Field(max_length=500)
 
-    @field_validator("steps")
-    @classmethod
-    def _steps_unique(cls, value: list[str]) -> list[str]:
-        if len(value) != len(set(value)):
-            raise ValueError("steps must be unique")
-        return value
+    @property
+    def steps(self) -> list[Step]:
+        """Deterministic step list derived from the emitted route code."""
+        return list(_ROUTE_STEPS[self.route])  # type: ignore[arg-type]
 
 
 class PlanValidationError(Exception):
@@ -67,10 +100,18 @@ class PlanValidationError(Exception):
 
 
 def validate_plan_routes(plan: AgentPlan) -> None:
-    allowed = _ALLOWED_ROUTES.get(plan.intent, set())
-    if tuple(plan.steps) not in allowed:
+    if plan.route == "none":
+        if plan.intent not in ("clarify", "unsupported"):
+            raise PlanValidationError(
+                f"route intent={plan.intent} route=none is not an allowed route "
+                "(route none requires intent clarify or unsupported)"
+            )
+        return
+    expected = _ROUTE_INTENT.get(plan.route)
+    if expected is None or plan.intent != expected:
         raise PlanValidationError(
-            f"route intent={plan.intent} steps={list(plan.steps)} is not an allowed route"
+            f"route intent={plan.intent} route={plan.route} is not an allowed route "
+            f"(route {plan.route} requires intent={expected})"
         )
 
 

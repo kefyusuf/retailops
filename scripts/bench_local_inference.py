@@ -42,53 +42,14 @@ PROMPTS: list[tuple[str, str, str]] = [
 BASE = "http://127.0.0.1:11434"
 MODEL = "qwen3:8b"
 
-# Wave-2 candidate structure: single enum route field instead of a free
-# steps array (grammar cannot enforce uniqueItems; models pad arrays with
-# duplicates). Route->intent consistency is checked deterministically.
-from typing import Literal  # noqa: E402
+# Wave-2 candidate structure, now the production schema (issue #46):
+# single enum route field instead of a free steps array (grammar cannot
+# enforce uniqueItems; models pad arrays with duplicates). Route->intent
+# consistency is checked deterministically in production code.
+from retailops.application.planning import _ROUTE_GUIDANCE as ROUTE_GUIDANCE  # noqa: E402
+from retailops.application.planning import _ROUTE_INTENT as ROUTE_INTENT  # noqa: E402
 
-from pydantic import BaseModel, ConfigDict, Field  # noqa: E402
-
-
-class RoutePlan(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    schema_version: Literal[1] = 1
-    intent: Literal["inventory", "sales", "transfer", "policy", "clarify", "unsupported"]
-    route: Literal[
-        "inventory",
-        "sales",
-        "sales_inventory",
-        "transfer_inventory_policy",
-        "transfer_inventory_sales_policy",
-        "transfer_sales_inventory_policy",
-        "policy",
-        "none",
-    ]
-    summary: str = Field(max_length=500)
-
-
-ROUTE_INTENT = {
-    "inventory": "inventory",
-    "sales": "sales",
-    "sales_inventory": "sales",
-    "transfer_inventory_policy": "transfer",
-    "transfer_inventory_sales_policy": "transfer",
-    "transfer_sales_inventory_policy": "transfer",
-    "policy": "policy",
-}
-ROUTE_GUIDANCE = (
-    "You plan retail operations. Choose intent and exactly one route code. "
-    "Routes: inventory(intent inventory); sales(sales); "
-    "sales_inventory(sales then inventory); "
-    "transfer_inventory_policy(transfer: inventory then policy); "
-    "transfer_inventory_sales_policy(transfer); "
-    "transfer_sales_inventory_policy(transfer); policy(policy); "
-    "none(no steps - only for clarify or unsupported). "
-    "Use intent=clarify route=none when ambiguous or missing details; "
-    "intent=unsupported route=none for out-of-scope. "
-    "Never invent tools/stores/SKUs."
-)
+RoutePlan = AgentPlan
 
 
 def _check(raw: Any) -> tuple[bool, bool, str | None]:

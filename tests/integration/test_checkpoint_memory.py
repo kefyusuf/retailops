@@ -137,7 +137,7 @@ def _graph(checkpointer=None, graph_version: str = GRAPH_VERSION):
             {
                 "schema_version": 1,
                 "intent": "inventory",
-                "steps": ["inventory"],
+                "route": "inventory",
                 "summary": "t",
             }
         ]

@@ -109,7 +109,10 @@ def run(graph, text: str):
 
 
 def plan(intent: str, steps: list[str]) -> dict:
-    return {"schema_version": 1, "intent": intent, "steps": steps, "summary": "t"}
+    from retailops.application.planning import _ROUTE_STEPS
+
+    code = next(c for c, s in _ROUTE_STEPS.items() if list(s) == steps)
+    return {"schema_version": 1, "intent": intent, "route": code, "summary": "t"}
 
 
 def test_uc01_inventory_risk_finding() -> None:

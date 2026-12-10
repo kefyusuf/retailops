@@ -13,7 +13,11 @@ from retailops.providers.fake import FakeProvider
 
 
 def _plan(intent: str, steps: list[str]) -> AgentPlan:
-    return AgentPlan(intent=intent, steps=steps, summary="t")  # type: ignore[arg-type]
+    # Map a steps tuple to its route code (route-enum schema, issue #46).
+    from retailops.application.planning import _ROUTE_STEPS
+
+    code = next(c for c, s in _ROUTE_STEPS.items() if list(s) == steps)
+    return AgentPlan(intent=intent, route=code, summary="t")  # type: ignore[arg-type]
 
 
 def test_allowed_routes() -> None:
@@ -39,9 +43,11 @@ def test_unsupported_routes_rejected(plan: AgentPlan) -> None:
         validate_plan_routes(plan)
 
 
-def test_duplicate_steps_rejected_by_schema() -> None:
+def test_unknown_route_rejected_by_schema() -> None:
+    # Duplicate-steps padding is impossible by construction now: the model
+    # emits one enum code or the schema rejects the output outright.
     with pytest.raises(ValueError):
-        _plan("sales", steps=["sales", "sales"])
+        AgentPlan(intent="sales", route="bogus", summary="t")  # type: ignore[arg-type]
 
 
 def test_budget_generation_cap() -> None:
@@ -65,11 +71,11 @@ def test_budget_token_cap() -> None:
 def test_planner_repairs_invalid_output_once() -> None:
     provider = FakeProvider(
         responses=[
-            {"schema_version": 1, "intent": "nope", "steps": [], "summary": "bad"},
+            {"schema_version": 1, "intent": "nope", "route": "none", "summary": "bad"},
             {
                 "schema_version": 1,
                 "intent": "inventory",
-                "steps": ["inventory"],
+                "route": "inventory",
                 "summary": "check stock",
             },
         ]
@@ -88,13 +94,13 @@ def test_planner_repairs_unsupported_route_once() -> None:
             {
                 "schema_version": 1,
                 "intent": "inventory",
-                "steps": ["policy"],
+                "route": "policy",
                 "summary": "wrong route",
             },
             {
                 "schema_version": 1,
                 "intent": "inventory",
-                "steps": ["inventory"],
+                "route": "inventory",
                 "summary": "fixed",
             },
         ]
@@ -104,6 +110,28 @@ def test_planner_repairs_unsupported_route_once() -> None:
     assert outcome.plan.steps == ["inventory"]
 
 
+def test_route_enum_schema_derives_steps() -> None:
+    # Route-enum structure (issue #46): one grammar-enforced enum field;
+    # steps are derived deterministically, never model-emitted arrays
+    # (models pad free arrays with duplicates — measured waves 1-2).
+    plan = AgentPlan(intent="sales", route="sales_inventory", summary="t")  # type: ignore[call-arg]
+    assert plan.steps == ["sales", "inventory"]
+    clarify = AgentPlan(intent="clarify", route="none", summary="t")  # type: ignore[call-arg]
+    assert clarify.steps == []
+    properties = AgentPlan.model_json_schema()["properties"]
+    assert "route" in properties
+    assert "steps" not in properties
+
+
+def test_route_intent_mismatch_rejected() -> None:
+    mismatched = AgentPlan(intent="inventory", route="sales", summary="t")  # type: ignore[call-arg]
+    with pytest.raises(PlanValidationError):
+        validate_plan_routes(mismatched)
+    none_with_steps_intent = AgentPlan(intent="inventory", route="none", summary="t")  # type: ignore[call-arg]
+    with pytest.raises(PlanValidationError):
+        validate_plan_routes(none_with_steps_intent)
+
+
 def test_planner_sends_route_table_system_prompt() -> None:
     # Local models need the deterministic route constraints in-context;
     # otherwise duplicate/invalid steps burn the single repair attempt.
@@ -111,7 +139,9 @@ def test_planner_sends_route_table_system_prompt() -> None:
     Planner(provider=provider, budget=RunBudget()).plan("inventory risk?")
     request = provider.requests[0]
     assert request.system_prompt is not None
-    assert "unique" in request.system_prompt
+    assert "route code" in request.system_prompt
+    assert "sales_inventory" in request.system_prompt
+    assert "route=none" in request.system_prompt
     assert "clarify" in request.system_prompt
     assert "inventory" in request.system_prompt
 
@@ -119,8 +149,8 @@ def test_planner_sends_route_table_system_prompt() -> None:
 def test_planner_fails_after_one_repair() -> None:
     provider = FakeProvider(
         responses=[
-            {"schema_version": 1, "intent": "nope", "steps": [], "summary": "bad"},
-            {"schema_version": 1, "intent": "alsono", "steps": [], "summary": "bad2"},
+            {"schema_version": 1, "intent": "nope", "route": "none", "summary": "bad"},
+            {"schema_version": 1, "intent": "alsono", "route": "none", "summary": "bad2"},
         ]
     )
     with pytest.raises((ProviderOutputError, PlanValidationError)):
@@ -133,7 +163,7 @@ def test_planner_respects_budget_before_calling_provider() -> None:
             {
                 "schema_version": 1,
                 "intent": "inventory",
-                "steps": ["inventory"],
+                "route": "inventory",
                 "summary": "x",
             }
         ]
