@@ -249,6 +249,12 @@ class DbBackedExecutor(InProcessExecutor):
     # -- dispatch ------------------------------------------------------------------
 
     def execute(self, bound: BoundCase) -> CaseOutcome:
+        self._pending_usage = {
+            "input_tokens": None,
+            "output_tokens": None,
+            "estimated_tokens": 0,
+            "generation_calls": 0,
+        }
         kind = bound.kind
         if kind == "missing_day":
             from retailops.evaluations.executors import InProcessExecutor

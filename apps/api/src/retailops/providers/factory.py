@@ -9,6 +9,14 @@ from retailops.providers.openai_provider import OpenAIProvider
 def get_provider(settings: Settings) -> FakeProvider | OpenAIProvider:
     if settings.llm_provider == "fake":
         return FakeProvider(responses=[])
+    if settings.llm_provider == "ollama":
+        return OpenAIProvider(
+            model=settings.ollama_model,
+            embedding_model=settings.ollama_embedding_model,
+            api_key="ollama",
+            base_url=settings.ollama_base_url,
+            provider_name="ollama",
+        )
     api_key = (
         settings.openai_api_key.get_secret_value() if settings.openai_api_key else None
     )

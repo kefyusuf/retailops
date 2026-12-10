@@ -40,6 +40,56 @@ class GateResult:
     status: str  # PASS | FAIL | BLOCKED
 
 
+def live_provider_config(settings: Any) -> tuple[bool, str, str, bool]:
+    """Decide live-repeat eligibility without constructing a provider.
+
+    Returns (eligible, model_id, reason, cost_is_zero_local). Ollama is a
+    keyless local OpenAI-compatible endpoint (cost 0); OpenAI requires a key
+    and its price is not modeled here (cost unknown).
+    """
+    provider_name = getattr(settings, "llm_provider", "fake")
+    if provider_name == "ollama":
+        return (
+            True,
+            str(getattr(settings, "ollama_model", "qwen3:8b")),
+            "local Ollama (keyless, synthetic data only)",
+            True,
+        )
+    if provider_name == "openai" and getattr(settings, "openai_api_key", None) is not None:
+        return (True, str(getattr(settings, "llm_model", "gpt-4.1-mini")), "openai", False)
+    return (
+        False,
+        str(getattr(settings, "llm_model", "gpt-4.1-mini")),
+        "live repeats require RETAILOPS_LLM_PROVIDER=ollama (local, keyless) "
+        "or openai with RETAILOPS_OPENAI_API_KEY",
+        False,
+    )
+
+
+_PLANNER_KINDS = {
+    "decline_investigate",
+    "clarify_sales",
+    "clarify_transfer",
+    "vague_causation",
+    "unsupported_request",
+}
+
+
+def bounded_live_cases(cases: list[Any], cap: int) -> list[Any]:
+    """Deterministic bounded subset: planner-driven cases first, then the
+    remaining eligible cases in dataset order (original order preserved)."""
+    from retailops.evaluations.binder import bind_case
+
+    eligible = [c for c in cases if c.category in {"normal", "rag", "ambiguous"}]
+    if cap <= 0 or cap >= len(eligible):
+        return eligible
+    priority = [c for c in eligible if bind_case(c).kind in _PLANNER_KINDS]
+    rest = [c for c in eligible if c not in priority]
+    chosen = (priority + rest)[:cap]
+    order = {c.id: i for i, c in enumerate(eligible)}
+    return sorted(chosen, key=lambda c: order[c.id])
+
+
 def evaluate_gates(metrics: dict[str, Metric]) -> list[GateResult]:
     results: list[GateResult] = []
     for name, threshold in GATE_THRESHOLDS.items():
@@ -64,10 +114,17 @@ def build_combined_report(
     live_metrics: dict[str, Metric] | None = None,
     latency: dict[str, Any] | None = None,
     fake_cases: list[dict[str, Any]] | None = None,
+    live_usage: dict[str, Any] | None = None,
+    live_case_ids: list[str] | None = None,
+    live_cases: list[dict[str, Any]] | None = None,
+    live_cost_estimate: float | None = None,
+    live_cost_unknown: bool = True,
+    evaluated_commit: str | None = None,
 ) -> dict[str, Any]:
     gates = evaluate_gates(fake_metrics)
     return {
         "generated_at": datetime.now(UTC).isoformat(),
+        "evaluated_commit": evaluated_commit,
         "measurement_kind": "fake-provider deterministic oracle (not live quality)",
         "fake": {
             "case_count": fake_case_count,
@@ -86,6 +143,11 @@ def build_combined_report(
                 if live_metrics
                 else None
             ),
+            "usage": live_usage,
+            "case_ids": live_case_ids or [],
+            "cases": live_cases or [],
+            "cost_estimate": live_cost_estimate,
+            "cost_unknown": live_cost_unknown,
         },
         "load": load_summary,
         "restore_drill": restore_summary,
@@ -121,6 +183,22 @@ def _render_markdown(combined: dict[str, Any]) -> str:
     lines += ["", "## Live model measurement", ""]
     live = combined["live"]
     lines.append(f"- Status: **{live['status']}** — {live['reason']}")
+    if combined.get("evaluated_commit"):
+        lines.append(f"- Evaluated commit: {combined['evaluated_commit']}")
+    if live.get("case_ids"):
+        lines.append(f"- Cases ({len(live['case_ids'])}): {', '.join(live['case_ids'])}")
+    if live.get("usage"):
+        lines.append(f"- Usage: {json.dumps(live['usage'], sort_keys=True)}")
+    lines.append(
+        f"- Cost estimate: {live.get('cost_estimate')} "
+        f"(unknown={live.get('cost_unknown', True)})"
+    )
+    for case in live.get("cases") or []:
+        lines.append(
+            f"- {case.get('id')}: passed={case.get('passed')} "
+            f"tokens_in={case.get('input_tokens')} tokens_out={case.get('output_tokens')} "
+            f"calls={case.get('generation_calls')}"
+        )
     if live.get("metrics"):
         for name, metric in sorted(live["metrics"].items()):
             lines.append(
@@ -171,6 +249,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--load-summary", default=None)
     parser.add_argument("--restore-summary", default=None)
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument(
+        "--live-repeats",
+        type=int,
+        default=None,
+        help="live repeats (default: --repeats); bounded runs should pass 1",
+    )
+    parser.add_argument(
+        "--live-max-cases",
+        type=int,
+        default=0,
+        help="cap live cases to the first N eligible cases in dataset order (0 = all)",
+    )
     args = parser.parse_args(argv)
 
     from sqlalchemy import create_engine
@@ -400,8 +490,38 @@ def main(argv: list[str] | None = None) -> int:
     )
     cases = load_cases(root / "evaluations" / "cases.jsonl")
 
+    # Fake-provider repeats must never call the configured live provider:
+    # lexical-only retrieval over the same ingested profile + Fake planner.
+    retrieval_lexical = RetrievalService(
+        app_factory,
+        embedding_provider=FakeProvider(
+            responses=[], embedding_dimensions=profile.dimensions or 153
+        ),
+        profile=profile,
+        use_vector=False,
+    )
+    executor_fake = DbBackedExecutor(
+        dataset_for_executor,
+        app_factory=app_factory,
+        erp_factory=erp_factory,
+        erp_client=HttpErpClient("http://erp.test", transport=_ProxyTransport()),
+        ingestion_service=ingestion,
+        retrieval_service=retrieval_lexical,
+        retrieval_other_profile=retrieval_other,
+        store_region_resolver=lambda sid: {
+            s_.store_id: s_.region for s_ in dataset_for_executor.stores
+        }.get(sid),
+        checkpoint_url=settings.database_url.get_secret_value().replace(
+            "postgresql+psycopg://", "postgresql://", 1
+        ),
+        erp_client_timeout=HttpErpClient(
+            "http://erp.test", transport=_ProxyTransport(timeout_after_commit=True)
+        ),
+        provider=FakeProvider(responses=[]),
+    )
+
     fake_reports = [
-        run_evaluation(cases, executor, run_kind="fake", model_id="fake-model-1")
+        run_evaluation(cases, executor_fake, run_kind="fake", model_id="fake-model-1")
         for _ in range(max(1, args.repeats))
     ]
     # Determinism check: pass/fail outcomes identical across fake repeats.
@@ -419,26 +539,72 @@ def main(argv: list[str] | None = None) -> int:
     baseline_report = run_evaluation(baseline_cases, baseline, run_kind="fake")
     baseline_passed = sum(1 for o in baseline_report.outcomes if o.passed)
 
-    if settings.llm_provider == "openai" and settings.openai_api_key is not None:
-        live_cases = [c for c in cases if c.category in {"normal", "rag", "ambiguous"}]
+    _eligible, _model_id, _why, _cost_zero = live_provider_config(settings)
+    live_usage: dict[str, Any] | None = None
+    live_reports: list[Any] = []
+    live_case_ids: list[str] = []
+    live_cost_estimate: float | None = None
+    live_cost_unknown = True
+    baseline_live_summary: dict[str, Any] | None = None
+    if _eligible:
+        live_cases = bounded_live_cases(cases, args.live_max_cases)
+        live_repeats = args.live_repeats if args.live_repeats is not None else args.repeats
         live_reports = [
-            run_evaluation(
-                live_cases, executor, run_kind="live", model_id=settings.llm_model
-            )
-            for _ in range(max(1, args.repeats))
+            run_evaluation(live_cases, executor, run_kind="live", model_id=_model_id)
+            for _ in range(max(1, live_repeats))
         ]
         live_outcomes = [o for r in live_reports for o in r.outcomes]
         from retailops.evaluations.scoring import compute_metrics as _cm
 
         live_status, live_reason, live_metrics = (
             "MEASURED",
-            settings.llm_model,
+            f"{settings.llm_provider} {_model_id} ({_why})",
             _cm(live_outcomes),
         )
+        live_case_ids = [c.id for c in live_cases]
+        live_usage = {
+            "input_tokens": sum(o.input_tokens or 0 for o in live_outcomes),
+            "output_tokens": sum(o.output_tokens or 0 for o in live_outcomes),
+            "estimated_tokens": sum(o.estimated_tokens for o in live_outcomes),
+            "generation_calls": sum(o.generation_calls for o in live_outcomes),
+            "repeats": max(1, live_repeats),
+        }
+        if _cost_zero:
+            live_cost_estimate, live_cost_unknown = 0.0, False
+        # Comparable baseline under the same provider/conditions (direct-tool
+        # normal kinds; planner-dependent kinds have no baseline counterpart).
+        baseline_live = SingleAgentBaselineExecutor(
+            dataset_for_executor, retrieval_service=retrieval, provider=provider
+        )
+        baseline_live_report = run_evaluation(
+            baseline_cases, baseline_live, run_kind="live", model_id=_model_id
+        )
+        baseline_live_summary = {
+            "applicable": len(baseline_cases),
+            "passed": sum(1 for o in baseline_live_report.outcomes if o.passed),
+            "usage": baseline_live_report.as_dict()["usage"],
+        }
     else:
         live_status = "BLOCKED"
-        live_reason = "RETAILOPS_LLM_PROVIDER=openai with RETAILOPS_OPENAI_API_KEY is required for live repeats"
+        live_reason = _why
         live_metrics = None
+
+    import subprocess
+
+    try:
+        evaluated_commit = (
+            subprocess.run(
+                ["git", "rev-parse", "HEAD"],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
+            ).stdout.strip()
+            or None
+        )
+    except Exception:
+        evaluated_commit = None
 
     def _load(path: str | None) -> dict[str, Any] | None:
         if not path:
@@ -458,10 +624,17 @@ def main(argv: list[str] | None = None) -> int:
             "applicable": len(baseline_cases),
             "passed": baseline_passed,
             "deterministic_repeats_identical": deterministic,
+            "live_same_provider": baseline_live_summary,
         },
         live_status=live_status,
         live_reason=live_reason,
         live_metrics=live_metrics,
+        live_usage=live_usage,
+        live_case_ids=live_case_ids,
+        live_cases=live_reports[0].as_dict()["cases"] if live_reports else None,
+        live_cost_estimate=live_cost_estimate,
+        live_cost_unknown=live_cost_unknown,
+        evaluated_commit=evaluated_commit,
         load_summary=_load(args.load_summary),
         restore_summary=_load(args.restore_summary),
         latency=fake_report.as_dict()["latency_ms"],

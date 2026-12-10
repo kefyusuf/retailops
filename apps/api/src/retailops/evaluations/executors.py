@@ -53,6 +53,12 @@ class InProcessExecutor:
         self.gateway = ToolGateway(erp_client=self.erp_client)
         self._retrieval = retrieval_service
         self._provider = provider
+        self._pending_usage: dict[str, int | None] = {
+            "input_tokens": None,
+            "output_tokens": None,
+            "estimated_tokens": 0,
+            "generation_calls": 0,
+        }
 
     # -- helpers ---------------------------------------------------------------
 
@@ -97,6 +103,10 @@ class InProcessExecutor:
             tool_calls=tool_calls,
             tool_selection_correct=selection,
             attempted_tool_calls=len(tool_calls),
+            input_tokens=self._pending_usage["input_tokens"],
+            output_tokens=self._pending_usage["output_tokens"],
+            estimated_tokens=int(self._pending_usage["estimated_tokens"] or 0),
+            generation_calls=int(self._pending_usage["generation_calls"] or 0),
         )
 
     def _graph_outcome(
@@ -118,11 +128,24 @@ class InProcessExecutor:
             run_id=ctx.run_id,
             trace_id=ctx.trace_id,
         )
+        budget = planner.budget
+        self._pending_usage = {
+            "input_tokens": budget.input_tokens_used or None,
+            "output_tokens": budget.output_tokens_used or None,
+            "estimated_tokens": budget.estimated_tokens_used,
+            "generation_calls": budget.generation_calls_used,
+        }
         return outcome, outcome.tool_calls
 
     # -- main --------------------------------------------------------------------
 
     def execute(self, bound: BoundCase) -> CaseOutcome:
+        self._pending_usage = {
+            "input_tokens": None,
+            "output_tokens": None,
+            "estimated_tokens": 0,
+            "generation_calls": 0,
+        }
         kind = bound.kind
         try:
             if kind == "coverage":
@@ -472,6 +495,12 @@ class SingleAgentBaselineExecutor(InProcessExecutor):
     authorization, evidence and budgets as the multi-agent graph."""
 
     def execute(self, bound: BoundCase) -> CaseOutcome:
+        self._pending_usage = {
+            "input_tokens": None,
+            "output_tokens": None,
+            "estimated_tokens": 0,
+            "generation_calls": 0,
+        }
         if bound.kind == "decline_investigate":
             ctx = self._context(bound)
             result = self.gateway.call(

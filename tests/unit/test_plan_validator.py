@@ -104,6 +104,18 @@ def test_planner_repairs_unsupported_route_once() -> None:
     assert outcome.plan.steps == ["inventory"]
 
 
+def test_planner_sends_route_table_system_prompt() -> None:
+    # Local models need the deterministic route constraints in-context;
+    # otherwise duplicate/invalid steps burn the single repair attempt.
+    provider = FakeProvider(responses=[])
+    Planner(provider=provider, budget=RunBudget()).plan("inventory risk?")
+    request = provider.requests[0]
+    assert request.system_prompt is not None
+    assert "unique" in request.system_prompt
+    assert "clarify" in request.system_prompt
+    assert "inventory" in request.system_prompt
+
+
 def test_planner_fails_after_one_repair() -> None:
     provider = FakeProvider(
         responses=[

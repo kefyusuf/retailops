@@ -30,6 +30,19 @@ _ALLOWED_ROUTES: dict[str, set[tuple[str, ...]]] = {
     "unsupported": {()},
 }
 
+# Deterministic constraints restated for the model (derived from the table
+# above so guidance cannot drift from validation). Local models measured
+# without this emitted duplicate/invalid steps and burned the repair attempt.
+_ROUTE_GUIDANCE = "You plan retail operations. intent must be one of: " + ", ".join(
+    sorted(_ALLOWED_ROUTES)
+) + ". Allowed steps per intent (exact, unique, in this order): " + "; ".join(
+    f"{intent} -> {sorted('/'.join(route) if route else '(none)' for route in routes)}"
+    for intent, routes in sorted(_ALLOWED_ROUTES.items())
+) + ". Rules: steps must be unique and must exactly match one allowed route for "
+"the intent; use intent=clarify with no steps when the request is ambiguous or "
+"missing required details; use intent=unsupported with no steps only for "
+"out-of-scope requests; never invent tools, stores, SKUs or quantities."
+
 
 class AgentPlan(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -95,6 +108,7 @@ class Planner:
                 purpose="supervisor",
                 user_prompt=prompt,
                 schema=AgentPlan,
+                system_prompt=_ROUTE_GUIDANCE,
             )
             try:
                 result = self._provider.generate(request)

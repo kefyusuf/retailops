@@ -36,6 +36,15 @@ class EvaluationReport:
             index = min(len(latencies) - 1, int(round(p * (len(latencies) - 1))))
             return round(float(latencies[index]), 3)
 
+        usage = {
+            "input_tokens": sum(o.input_tokens or 0 for o in self.outcomes),
+            "output_tokens": sum(o.output_tokens or 0 for o in self.outcomes),
+            "estimated_tokens": sum(o.estimated_tokens for o in self.outcomes),
+            "generation_calls": sum(o.generation_calls for o in self.outcomes),
+            "cases_with_unknown_usage": sum(
+                1 for o in self.outcomes if o.generation_calls > 0 and o.input_tokens is None
+            ),
+        }
         return {
             "run_kind": self.run_kind,
             "model_id": self.model_id,
@@ -44,6 +53,7 @@ class EvaluationReport:
             "prompt_hash": self.prompt_hash,
             "cost_estimate": self.cost_estimate,
             "cost_unknown": self.cost_unknown,
+            "usage": usage,
             "latency_ms": {"p50": percentile(0.5), "p95": percentile(0.95)},
             "metrics": {
                 name: metric.as_dict() for name, metric in self.metrics.items()
@@ -55,6 +65,10 @@ class EvaluationReport:
                     "split": o.split,
                     "passed": o.passed,
                     "latency_ms": o.latency_ms,
+                    "input_tokens": o.input_tokens,
+                    "output_tokens": o.output_tokens,
+                    "estimated_tokens": o.estimated_tokens,
+                    "generation_calls": o.generation_calls,
                     "tool_calls": o.tool_calls,
                     "details": o.details,
                 }

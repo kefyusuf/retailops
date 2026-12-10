@@ -1,4 +1,4 @@
-"""OpenAI reference adapter mapping tests with a stub client (M2.1 RED, no network)."""
+"""OpenAI-compatible adapter mapping tests with a stub client (chat-first, no network)."""
 
 from types import SimpleNamespace
 
@@ -12,6 +12,45 @@ class _Out(BaseModel):
     value: int
 
 
+def _http_error(status: int, kind: str):
+    import httpx
+    import openai
+
+    response = httpx.Response(
+        status,
+        request=httpx.Request("POST", "https://api.example/v1/chat/completions"),
+        json={"error": {"message": kind}},
+    )
+    if kind == "rate_limit":
+        return openai.RateLimitError("rate limited", response=response, body=None)
+    return openai.NotFoundError("not found", response=response, body=None)
+
+
+class _StubChatCompletions:
+    def __init__(self, mode: str) -> None:
+        self.mode = mode
+        self.calls = 0
+
+    def parse(self, **kwargs):
+        self.calls += 1
+        if self.mode == "invalid_output":
+            from pydantic import ValidationError
+
+            try:
+                _Out.model_validate({"value": "not-an-int"})
+            except ValidationError as exc:
+                raise exc
+        if self.mode == "rate_limit":
+            raise _http_error(429, "rate_limit")
+        if self.mode == "chat_404":
+            raise _http_error(404, "not_found")
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(parsed=_Out(value=7)))],
+            model="gpt-test",
+            usage=SimpleNamespace(prompt_tokens=11, completion_tokens=4, total_tokens=15),
+        )
+
+
 class _StubResponses:
     def __init__(self, mode: str) -> None:
         self.mode = mode
@@ -19,22 +58,10 @@ class _StubResponses:
 
     def parse(self, **kwargs):
         self.calls += 1
-        if self.mode == "rate_limit":
-            import httpx
-            import openai
-
-            http_response = httpx.Response(
-                429,
-                request=httpx.Request("POST", "https://api.openai.com/v1/responses"),
-                json={"error": {"message": "rate limited"}},
-            )
-            raise openai.RateLimitError(
-                "rate limited", response=http_response, body=None
-            )
         return SimpleNamespace(
-            parsed=_Out(value=7),
+            output_parsed=_Out(value=9),
             model="gpt-test",
-            usage=SimpleNamespace(input_tokens=11, output_tokens=4, total_tokens=15),
+            usage=SimpleNamespace(input_tokens=3, output_tokens=2, total_tokens=5),
         )
 
 
@@ -51,11 +78,12 @@ class _StubEmbeddings:
 
 class _StubClient:
     def __init__(self, mode: str = "ok") -> None:
+        self.chat = SimpleNamespace(completions=_StubChatCompletions(mode))
         self.responses = _StubResponses(mode)
         self.embeddings = _StubEmbeddings()
 
 
-def test_openai_adapter_maps_parsed_and_usage() -> None:
+def test_chat_adapter_maps_parsed_and_usage() -> None:
     provider = OpenAIProvider(
         client=_StubClient(), model="gpt-test", embedding_model="embed-test"
     )
@@ -67,6 +95,17 @@ def test_openai_adapter_maps_parsed_and_usage() -> None:
     assert result.usage is not None
     assert result.usage.input_tokens == 11
     assert result.usage.output_tokens == 4
+
+
+def test_chat_404_falls_back_to_responses() -> None:
+    client = _StubClient("chat_404")
+    provider = OpenAIProvider(client=client, model="gpt-test", embedding_model="embed-test")
+    result = provider.generate(
+        GenerationRequest(purpose="supervisor", user_prompt="plan", schema=_Out)
+    )
+    assert result.parsed.value == 9
+    assert client.chat.completions.calls == 1
+    assert client.responses.calls == 1
 
 
 def test_openai_adapter_embedding_maps_vectors() -> None:
@@ -86,6 +125,31 @@ def test_factory_fake_default_and_openai_requires_key() -> None:
     assert isinstance(get_provider(Settings(environment="test")), FakeProvider)
     with pytest.raises(ProviderError):
         get_provider(Settings(environment="test", llm_provider="openai"))
+
+
+def test_factory_ollama_is_keyless_local_provider() -> None:
+    from retailops.config import Settings
+    from retailops.providers.factory import get_provider
+
+    provider = get_provider(Settings(environment="test", llm_provider="ollama"))
+    assert provider.provider_name == "ollama"
+    assert provider.model == "qwen3:8b"
+    assert provider.embedding_model == "nomic-embed-text"
+
+
+def test_chat_schema_validation_error_becomes_provider_output_error() -> None:
+    # Ollama/local models can emit schema-invalid structured output; the SDK
+    # surfaces pydantic ValidationError from parse(). The adapter must map it
+    # to ProviderOutputError so the planner's single repair attempt engages.
+    from retailops.providers.base import ProviderOutputError
+
+    provider = OpenAIProvider(
+        client=_StubClient("invalid_output"), model="gpt-test", embedding_model="embed-test"
+    )
+    with pytest.raises(ProviderOutputError):
+        provider.generate(
+            GenerationRequest(purpose="supervisor", user_prompt="plan", schema=_Out)
+        )
 
 
 def test_openai_adapter_rate_limit_is_retryable_provider_error() -> None:
