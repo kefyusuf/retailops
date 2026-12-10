@@ -74,6 +74,17 @@ def test_seeded_query_returns_citation(corpus) -> None:
     assert top.content_sha256
 
 
+def test_tangential_chunks_filtered_gold_retained(corpus) -> None:
+    # Issue #41 regression: POL-TRANSFER-LIMITS / POL-RESERVE share query
+    # vocabulary but their chunks rank lower (ts_rank) and scatter terms
+    # across sentences; only the gold eligibility chunk must be cited.
+    _, _, retrieval = corpus
+    result = retrieval.search(IST_ANALYST, "transfer limit 50 units", top_k=5)
+    assert not result.abstained
+    doc_ids = {c.document_id for c in result.citations}
+    assert doc_ids == {"POL-TRANSFER"}, result.citations
+
+
 def test_turkish_query_matches_turkish_document(corpus) -> None:
     _, _, retrieval = corpus
     result = retrieval.search(IST_ANALYST, "depo transferi kaynak magaza", top_k=5)
