@@ -49,7 +49,7 @@ flowchart TD
   G --> T[Scoped tool gateway]
   T --> ERP[Mock ERP REST]
   T --> DB
-  G --> L[LLM provider: fake default / OpenAI adapter]
+  G --> L[LLM provider: fake default / local Ollama / OpenAI adapter]
   G --> V[Evidence + policy gate]
   V --> H[Manager approval]
   H --> X[Idempotent executor]
@@ -91,12 +91,20 @@ match after dump → fresh volume → restore).
 
 ### Known misses and blockers (explicit)
 
-- **Live model measurement: BLOCKED.** No OpenAI credential exists in the
-  measuring environment (`RETAILOPS_OPENAI_API_KEY` unset), so live repeats
-  were not run and no live quality/cost numbers are claimed. The harness
-  and opt-in live test are in place; supplying a key and re-running
-  `python -m retailops.evaluations.report` with
-  `RETAILOPS_LLM_PROVIDER=openai` produces the live section.
+- **Live model measurement: bounded LOCAL run measured (2026-12-10).**
+  With a keyless local Ollama server (`qwen3:8b` + `nomic-embed-text`,
+  synthetic data, cost 0), the bounded subset (12 cases, 1 repeat,
+  planner-driven cases prioritized) measured **task_completion 12/12,
+  abstention_accuracy 4/4, tool_selection 7/7, tool_argument_validity
+  16/16** with 5 generation calls (652 input / 2505 output tokens,
+  planner latency 4.8–18.8 s on an RTX 4060 Ti) — see
+  `evaluations/reports/2026-12-10-local/` and
+  `planning/evidence-issue42-local-2026-12-10.md`. The same-provider
+  single-agent baseline passed 16/16 applicable direct-tool cases with
+  0 generation calls, so **no multi-agent quality advantage is claimed**
+  from this subset. Remaining: the full 40-case eligible live set and
+  repeats > 1 have not been run; metered-API live measurement remains
+  BLOCKED without a key (not required for the local path).
 - **citation_correctness 0.481 < 0.95 proposed threshold (FAIL).** Under the
   gold-only correctness definition, top-5 retrieval emits tangential but
   authorized documents alongside gold chunks. This is a retrieval-precision
