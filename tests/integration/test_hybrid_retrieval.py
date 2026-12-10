@@ -85,6 +85,19 @@ def test_tangential_chunks_filtered_gold_retained(corpus) -> None:
     assert doc_ids == {"POL-TRANSFER"}, result.citations
 
 
+def test_demo_style_transfer_query_not_abstained(corpus) -> None:
+    # Regression (Playwright UC-03): natural demo text has many entity
+    # tokens absent from policy chunks ("SKU-1042", "IST-002"...). An
+    # absolute majority-coverage bar filtered the gold chunk -> policy
+    # abstention -> no proposal was ever created.
+    _, _, retrieval = corpus
+    result = retrieval.search(
+        IST_ANALYST, "Transfer SKU-1042 from IST-002 to IST-001", top_k=5
+    )
+    assert not result.abstained, result.abstain_reason
+    assert "POL-TRANSFER" in {c.document_id for c in result.citations}
+
+
 def test_turkish_query_matches_turkish_document(corpus) -> None:
     _, _, retrieval = corpus
     result = retrieval.search(IST_ANALYST, "depo transferi kaynak magaza", top_k=5)

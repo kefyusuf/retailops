@@ -63,3 +63,16 @@ def test_selection_keeps_tied_gold_and_tangential_honestly() -> None:
 def test_selection_below_majority_pool_is_empty() -> None:
     weak = ScoredChunk(chunk_id="WEAK", matched=2, sentence_max=2, fts_rank=0.9)
     assert select_precise_citations([weak], term_count=6) == []
+
+
+def test_selection_relative_coverage_keeps_best_available() -> None:
+    # Natural demo queries carry entity tokens absent from chunks; the
+    # best available chunk (matched=2 of 8 terms) must survive when it
+    # is the strongest evidence, or policy retrieval abstains outright.
+    best = ScoredChunk(chunk_id="BEST", matched=2, sentence_max=2, fts_rank=0.3)
+    selected = select_precise_citations([best], term_count=8)
+    assert [c.chunk_id for c in selected] == ["BEST"]
+    # But matched=2 is tangential when a chunk matching 6 exists.
+    strong = ScoredChunk(chunk_id="STRONG", matched=6, sentence_max=3, fts_rank=0.9)
+    selected = select_precise_citations([best, strong], term_count=8)
+    assert [c.chunk_id for c in selected] == ["STRONG"]
