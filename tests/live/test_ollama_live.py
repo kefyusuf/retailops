@@ -12,7 +12,6 @@ import os
 
 import httpx
 import pytest
-
 from retailops.application.planning import AgentPlan
 from retailops.config import Settings
 from retailops.providers.base import GenerationRequest

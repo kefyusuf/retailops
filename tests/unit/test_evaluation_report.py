@@ -71,6 +71,22 @@ def test_live_provider_config_ollama_is_keyless_eligible() -> None:
     assert eligible_fake is False
 
 
+def test_bounded_live_cases_prioritize_planner_cases() -> None:
+    from pathlib import Path
+
+    from retailops.evaluations.binder import load_cases
+    from retailops.evaluations.report import bounded_live_cases
+
+    root = Path(__file__).resolve().parents[2]
+    cases = load_cases(root / "evaluations" / "cases.jsonl")
+    subset = bounded_live_cases(cases, 8)
+    ids = [c.id for c in subset]
+    assert len(ids) == 8
+    # Planner-driven cases must survive the cap (bounded local evidence).
+    assert "NORMAL-20" in ids
+    assert any(i.startswith("AMBIGUOUS-") for i in ids)
+
+
 def test_combined_report_carries_live_usage_and_commit(tmp_path) -> None:
     combined = build_combined_report(
         fake_metrics={"critical_rules": _metric("critical_rules", 20, 20)},
@@ -85,6 +101,7 @@ def test_combined_report_carries_live_usage_and_commit(tmp_path) -> None:
             "generation_calls": 9,
         },
         live_case_ids=["NORMAL-01"],
+        live_cases=[{"id": "NORMAL-01", "passed": True, "input_tokens": 10}],
         evaluated_commit="abc123",
     )
     paths = write_report_files(combined, tmp_path)
@@ -92,6 +109,8 @@ def test_combined_report_carries_live_usage_and_commit(tmp_path) -> None:
     payload = paths["json"].read_text(encoding="utf-8")
     assert combined["live"]["usage"]["input_tokens"] == 1200
     assert combined["live"]["case_ids"] == ["NORMAL-01"]
+    assert combined["live"]["cases"][0]["id"] == "NORMAL-01"
+    assert "NORMAL-01: passed=True" in markdown
     assert combined["evaluated_commit"] == "abc123"
     assert "1200" in markdown and "abc123" in markdown
     assert '{"input_tokens": 1200' in payload or '"input_tokens": 1200' in payload

@@ -1,0 +1,93 @@
+# Local models (Ollama) — stable local operation
+
+The project goal is running this architecture stably with **local models**.
+The deterministic fake provider remains the CI/default path; a local Ollama
+server is the supported measured path. No frontier/paid API is required, and
+no credentials are involved: Ollama's OpenAI-compatible endpoint is keyless.
+
+## Verified local configuration (2026-12-10)
+
+| Component | Verified value |
+|---|---|
+| Ollama | 0.40.6 (host install, loopback `127.0.0.1:11434`) |
+| Generation model | `qwen3:8b` (Q4_K_M, tools + structured output capable) |
+| Embedding model | `nomic-embed-text` (768 dimensions) |
+| GPU | NVIDIA RTX 4060 Ti 16 GB (CPU inference also works, slower) |
+
+Other OpenAI-compatible local servers can be used by pointing
+`RETAILOPS_OLLAMA_BASE_URL` at them, but only the configuration above is
+measured. The embedding profile is pinned to 768 dimensions for
+`nomic-embed-text*`; a different embedding model/dimension requires a fresh
+ingestion profile (chunks are never mixed across profiles).
+
+## Setup
+
+```bash
+ollama pull qwen3:8b
+ollama pull nomic-embed-text
+ollama list   # both models present
+```
+
+Generation uses `chat.completions.parse` (structured JSON schema) first and
+falls back to `responses.parse` only when the chat surface is absent:
+measured on Ollama, the Responses surface did not enforce the plan schema
+(free-text steps), while Chat Completions returned schema-valid plans.
+
+## Environment
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `RETAILOPS_LLM_PROVIDER` | `fake` | `fake` \| `ollama` \| `openai` |
+| `RETAILOPS_OLLAMA_BASE_URL` | `http://127.0.0.1:11434/v1` | OpenAI-compatible base URL of the local server |
+| `RETAILOPS_OLLAMA_MODEL` | `qwen3:8b` | generation model |
+| `RETAILOPS_OLLAMA_EMBEDDING_MODEL` | `nomic-embed-text` | embedding model |
+
+Inside Compose on Windows/macOS use
+`RETAILOPS_OLLAMA_BASE_URL=http://host.docker.internal:11434/v1`; on a Linux
+host use the host loopback/gateway address of your Ollama bind. Keep Ollama
+bound to loopback: it has no authentication of its own.
+
+## Smoke test (opt-in, never in deterministic CI)
+
+```bash
+RETAILOPS_LLM_PROVIDER=ollama uv run pytest -m live tests/live/test_ollama_live.py -q
+```
+
+Skips cleanly when the server/models are unavailable.
+
+## Bounded live evaluation
+
+Explicit cap: at most `--live-max-cases` cases (planner-driven cases are
+prioritized, then dataset order) times `--live-repeats` repeats, synthetic
+data only, cost 0 (local compute). Example (12 cases, 1 repeat):
+
+```bash
+RETAILOPS_DATABASE_URL=postgresql+psycopg://retailops:<local-password>@127.0.0.1:5432/retailops \
+RETAILOPS_LLM_PROVIDER=ollama \
+uv run python -m retailops.evaluations.report \
+  --repeats 1 --live-repeats 1 --live-max-cases 12 \
+  --out-dir evaluations/reports/<date>-local
+```
+
+The report separates fake-provider oracle metrics from live results, and
+records the evaluated commit, model, case set, repeats, latency, token usage
+(`usage` per case and aggregated; embeddings are not token-billed locally),
+cost (0.0 local / unknown for metered APIs), and the same-provider
+single-agent baseline over its applicable direct-tool normal cases.
+Planner-dependent cases have no baseline counterpart; no multi-agent quality
+advantage is claimed unless the measured report shows one.
+
+## Troubleshooting
+
+- **Connection refused on 11434** — Ollama server not running
+  (`ollama serve`); check `curl http://127.0.0.1:11434/api/tags`.
+- **Model not found** — pull the exact model ids above; the live smoke test
+  skips instead of failing when they are absent.
+- **Embedding dimension mismatch** — query/ingest profiles differ; re-ingest
+  the corpus with the same provider profile (the report CLI recreates its
+  eval schemas per run).
+- **Very slow first plan** — model load on first use; subsequent calls reuse
+  the resident model. Reduce `--live-max-cases` for quick checks.
+- **Invalid model output** — the planner retries once with a repair prompt;
+  repeated schema failures surface as case failures in the report, never as
+  silent fallbacks to the fake provider.

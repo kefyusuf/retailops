@@ -4,7 +4,6 @@ from types import SimpleNamespace
 
 import pytest
 from pydantic import BaseModel
-
 from retailops.providers.base import GenerationRequest, ProviderError
 from retailops.providers.openai_provider import OpenAIProvider
 

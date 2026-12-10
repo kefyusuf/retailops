@@ -33,11 +33,15 @@ class Settings(BaseSettings):
     mock_erp_url: str = "http://127.0.0.1:8010"
     # LLM provider composition (fake is deterministic and keyless; openai is the
     # measured reference adapter). Model names are deployment config, not code.
-    llm_provider: Literal["fake", "openai"] = "fake"
+    llm_provider: Literal["fake", "openai", "ollama"] = "fake"
     llm_model: str = "gpt-4.1-mini"
     embedding_model: str = "text-embedding-3-small"
     openai_api_key: SecretStr | None = None
     openai_base_url: str | None = None
+    # Local Ollama (OpenAI-compatible endpoint; keyless by design).
+    ollama_base_url: str = "http://127.0.0.1:11434/v1"
+    ollama_model: str = "qwen3:8b"
+    ollama_embedding_model: str = "nomic-embed-text"
     # Celery broker (Redis). Broker is transport only; PostgreSQL remains truth.
     redis_url: str = "redis://127.0.0.1:6379/0"
     # OpenTelemetry export (empty = no-op local providers; see telemetry profile).

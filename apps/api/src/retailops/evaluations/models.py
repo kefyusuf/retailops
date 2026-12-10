@@ -40,6 +40,11 @@ class CaseOutcome:
     citations_correct: int = 0
     grounded: bool | None = None
     duplicate_prevention_ok: bool | None = None
+    # Provider token accounting (None = no generation call in this case).
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    estimated_tokens: int = 0
+    generation_calls: int = 0
 
 
 @dataclass(frozen=True, slots=True)

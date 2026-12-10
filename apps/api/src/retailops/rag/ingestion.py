@@ -66,8 +66,13 @@ class ManifestReport:
 
 def default_profile(settings: Any) -> EmbeddingProfile:
     """Embedding profile for the configured provider (fake dims are fixed)."""
-    if getattr(settings, "llm_provider", "fake") == "fake":
+    provider = getattr(settings, "llm_provider", "fake")
+    if provider == "fake":
         return EmbeddingProfile("fake-153", "fake-embedding-1", 153)
+    if provider == "ollama":
+        model = str(getattr(settings, "ollama_embedding_model", "nomic-embed-text"))
+        dimensions = 768 if model.startswith("nomic-embed-text") else None
+        return EmbeddingProfile(f"ollama:{model}", model, dimensions)
     model = str(getattr(settings, "embedding_model", "text-embedding-3-small"))
     return EmbeddingProfile(f"openai:{model}", model, None)
 

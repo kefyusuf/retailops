@@ -36,8 +36,10 @@ Vue 3/TypeScript/Vite, OpenTelemetry/Jaeger, pytest, Ruff, mypy,
 Playwright, GitHub Actions. Exact pins live in `uv.lock`,
 `apps/web/package-lock.json` and digest-pinned Compose images; the dated
 compatibility/license matrix is in [docs/COMPATIBILITY-MATRIX.md](docs/COMPATIBILITY-MATRIX.md).
-OpenAI SDK reference adapter included; the deterministic **fake provider is
-the default** (live runs are opt-in and currently BLOCKED without a key).
+OpenAI-compatible adapters included; the deterministic **fake provider is
+the default**. The measured local path is a keyless **Ollama** server
+(local models, synthetic data, bounded opt-in evaluation) — see
+[docs/LOCAL-MODELS.md](docs/LOCAL-MODELS.md).
 
 ## Layout
 - `apps/api/src/retailops/`: domain, application, agents, orchestration-adjacent tools, RAG, policies, providers, infrastructure, API.
