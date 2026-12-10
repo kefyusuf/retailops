@@ -6,6 +6,7 @@ corpus, ADR-003); FTS uses the english config for non-Turkish documents and
 the turkish config for Turkish ones. RRF k=60 with chunk_id tie-break.
 """
 
+import math
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -52,6 +53,67 @@ class RecallReport:
     recall_at_5: float
     measured_queries: int
     per_query: dict[str, float]
+
+
+@dataclass(frozen=True, slots=True)
+class ScoredChunk:
+    """Per-chunk relevance features used by precision selection (issue #41)."""
+
+    chunk_id: str
+    matched: int
+    sentence_max: int
+    fts_rank: float | None = None
+
+
+def _term_in_tokens(term: str, tokens: set[str]) -> bool:
+    return any(
+        token == term
+        or (len(term) >= 4 and token.startswith(term))
+        or (len(token) >= 4 and term.startswith(token))
+        for token in tokens
+    )
+
+
+def matched_term_count(text: str, terms: list[str]) -> int:
+    tokens = set(re.findall(r"[^\W_]+", text.lower()))
+    return sum(1 for term in terms if _term_in_tokens(term, tokens))
+
+
+def sentence_max_matched(text: str, terms: list[str]) -> int:
+    """Max distinct query terms co-located in one sentence/line of the chunk."""
+    if not terms:
+        return 0
+    sentences = re.split(r"(?<=[.!?])\s+|\n+", text)
+    return max((matched_term_count(s, terms) for s in sentences), default=0)
+
+
+def precision_threshold(term_count: int) -> int:
+    """Majority-of-terms evidence bar (all terms for 1-2 term queries)."""
+    if term_count <= 2:
+        return max(1, term_count)
+    return max(2, math.ceil(term_count / 2))
+
+
+def select_precise_citations(
+    candidates: list[ScoredChunk], *, term_count: int
+) -> list[ScoredChunk]:
+    """Drop tangential chunks: below majority term coverage, terms scattered
+    across sentences (vs the best candidate), or FTS rank far below the best
+    candidate. Genuinely tied chunks are kept — selection never invents
+    distinctions the evidence does not support."""
+    threshold = precision_threshold(term_count)
+    pool = [c for c in candidates if c.matched >= threshold]
+    if not pool:
+        return []
+    best_sentence = max(c.sentence_max for c in pool)
+    ranks = [c.fts_rank for c in pool if c.fts_rank is not None]
+    best_rank = max(ranks) if ranks else 0.0
+    return [
+        c
+        for c in pool
+        if c.sentence_max >= best_sentence - 1
+        and (c.fts_rank is None or best_rank == 0.0 or c.fts_rank >= 0.6 * best_rank)
+    ]
 
 
 def _acl_matches(principal: Principal, regions: list[str], roles: list[str]) -> bool:
@@ -148,6 +210,7 @@ class RetrievalService:
             # Candidates are re-ranked client-side by matched-term count.
             terms = list(dict.fromkeys(re.findall(r"[^\W_]+", query.lower())))
             fts_candidates: list[Any] = []
+            fts_rank_by_chunk: dict[str, float] = {}
             for language_condition, config_name in (
                 (DocumentRow.language != "tr", "english"),
                 (DocumentRow.language == "tr", "turkish"),
@@ -155,41 +218,40 @@ class RetrievalService:
                 if not terms:
                     break
                 tsvector = func.to_tsvector(config_name, ChunkRow.text)
-                term_match = or_(
-                    *(
-                        tsvector.op("@@")(func.plainto_tsquery(config_name, term))
-                        for term in terms
+                tsquery_expr: Any = func.plainto_tsquery(config_name, terms[0])
+                for term in terms[1:]:
+                    tsquery_expr = tsquery_expr.op("||")(
+                        func.plainto_tsquery(config_name, term)
                     )
-                )
-                fts_candidates.extend(
-                    session.execute(base.where(language_condition, term_match)).all()
-                )
+                term_match = tsvector.op("@@")(tsquery_expr)
+                # Proximity-aware FTS ranking (ts_rank_cd) instead of raw
+                # matched-term counts: gold chunks that co-locate query terms
+                # outrank chunks that merely mention them scattered.
+                rank_expr = func.ts_rank_cd(tsvector, tsquery_expr).label("fts_rank")
+                rows = session.execute(
+                    base.add_columns(rank_expr)
+                    .where(language_condition, term_match)
+                    .order_by(rank_expr.desc(), ChunkRow.chunk_id.asc())
+                ).all()
+                for row in rows:
+                    fts_candidates.append(row)
+                    fts_rank_by_chunk[row[0].chunk_id] = float(row[6])
 
-            def _matched_terms(row: Any) -> int:
-                tokens = set(re.findall(r"[^\W_]+", row[0].text.lower()))
+            fts_candidates.sort(
+                key=lambda r: (-fts_rank_by_chunk.get(r[0].chunk_id, 0.0), r[0].chunk_id)
+            )
+            fts_rows = fts_candidates[:CANDIDATE_LIMIT]
 
-                def _hits(term: str) -> bool:
-                    # Prefix relation covers inflection (transferi/transfer,
-                    # declines/decline) without a stemmer.
-                    return any(
-                        token == term
-                        or (len(term) >= 4 and token.startswith(term))
-                        or (len(token) >= 4 and term.startswith(token))
-                        for token in tokens
-                    )
-
-                return sum(1 for term in terms if _hits(term))
-
-            fts_rows = sorted(
-                fts_candidates,
-                key=lambda r: (-_matched_terms(r), r[0].chunk_id),
-            )[:CANDIDATE_LIMIT]
-
-            # Precision guard: chunks matching fewer than 2 query terms (when
-            # the query has at least 2) are tangential noise, not evidence.
-            _threshold = 2 if len(terms) >= 2 else 1
-            fts_rows = [r for r in fts_rows if _matched_terms(r) >= _threshold]
-            vector_rows = [r for r in vector_rows if _matched_terms(r) >= _threshold]
+            # Precision guard: chunks must cover a majority of query terms
+            # (all terms for 1-2 term queries); tangential partial matches
+            # are noise, not evidence.
+            _threshold = precision_threshold(len(terms))
+            fts_rows = [
+                r for r in fts_rows if matched_term_count(r[0].text, terms) >= _threshold
+            ]
+            vector_rows = [
+                r for r in vector_rows if matched_term_count(r[0].text, terms) >= _threshold
+            ]
 
             if not fts_rows:
                 # Lexical grounding is required evidence in this design: vector
@@ -207,6 +269,21 @@ class RetrievalService:
                     chunks_by_id[chunk.chunk_id] = row
 
             ordered_ids = sorted(scores, key=lambda cid: (-scores[cid], cid))[:top_k]
+            # Citation precision selection (issue #41): within the fused
+            # top-k, drop chunks whose terms are scattered or whose FTS rank
+            # is far below the best candidate. Ties are kept honestly.
+            scored = [
+                ScoredChunk(
+                    chunk_id=cid,
+                    matched=matched_term_count(chunks_by_id[cid][0].text, terms),
+                    sentence_max=sentence_max_matched(chunks_by_id[cid][0].text, terms),
+                    fts_rank=fts_rank_by_chunk.get(cid),
+                )
+                for cid in ordered_ids
+            ]
+            ordered_ids = [
+                c.chunk_id for c in select_precise_citations(scored, term_count=len(terms))
+            ]
             citations: list[Citation] = []
             for cid in ordered_ids:
                 row = chunks_by_id[cid]

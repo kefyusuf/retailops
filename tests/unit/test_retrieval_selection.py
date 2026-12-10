@@ -1,0 +1,65 @@
+"""Citation precision selection helpers (issue #41 RED, deterministic)."""
+
+from retailops.rag.retrieval import (
+    ScoredChunk,
+    matched_term_count,
+    precision_threshold,
+    select_precise_citations,
+    sentence_max_matched,
+)
+
+
+def test_matched_term_count_prefix_semantics() -> None:
+    terms = ["transfer", "limit", "50", "units"]
+    assert matched_term_count("Transfer limit is 50 units per request.", terms) == 4
+    assert matched_term_count("Unrelated banking text.", terms) == 0
+    # Prefix relation is intentional (transferable ~ transfer).
+    assert matched_term_count("transferable quantity", terms) == 1
+
+
+def test_sentence_max_matched_prefers_co_located_terms() -> None:
+    terms = ["compare", "equal", "complete", "periods", "sales"]
+    colocated = "Compare equal complete periods in store local time. Flag declines."
+    scattered = "Compare floors daily. Equal shares matter. Complete audits help sales."
+    assert sentence_max_matched(colocated, terms) == 4
+    assert sentence_max_matched(scattered, terms) == 2
+    # Same total coverage, different co-location: precisely what the
+    # sentence-max feature adds over raw matched-term counting.
+    assert matched_term_count(colocated, terms) == matched_term_count(scattered, terms)
+
+
+def test_precision_threshold_majority_rule() -> None:
+    assert precision_threshold(0) == 1
+    assert precision_threshold(1) == 1
+    assert precision_threshold(2) == 2
+    assert precision_threshold(4) == 2
+    assert precision_threshold(5) == 3
+    assert precision_threshold(6) == 3
+
+
+def test_selection_drops_tangential_low_rank_and_scattered() -> None:
+    gold = ScoredChunk(chunk_id="GOLD", matched=4, sentence_max=3, fts_rank=0.7)
+    tangential_rank = ScoredChunk(
+        chunk_id="TANG-RANK", matched=3, sentence_max=2, fts_rank=0.3
+    )
+    tangential_scatter = ScoredChunk(
+        chunk_id="TANG-SCATTER", matched=3, sentence_max=1, fts_rank=0.65
+    )
+    selected = select_precise_citations(
+        [gold, tangential_rank, tangential_scatter], term_count=4
+    )
+    assert [c.chunk_id for c in selected] == ["GOLD"]
+
+
+def test_selection_keeps_tied_gold_and_tangential_honestly() -> None:
+    # Genuinely tied chunks (same sentence/rank profile) are kept: precision
+    # selection must not invent distinctions the evidence does not support.
+    gold = ScoredChunk(chunk_id="GOLD", matched=5, sentence_max=4, fts_rank=0.5)
+    tie = ScoredChunk(chunk_id="TIE", matched=5, sentence_max=4, fts_rank=0.5)
+    selected = select_precise_citations([gold, tie], term_count=5)
+    assert [c.chunk_id for c in selected] == ["GOLD", "TIE"]
+
+
+def test_selection_below_majority_pool_is_empty() -> None:
+    weak = ScoredChunk(chunk_id="WEAK", matched=2, sentence_max=2, fts_rank=0.9)
+    assert select_precise_citations([weak], term_count=6) == []
