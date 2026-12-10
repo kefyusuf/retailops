@@ -394,7 +394,7 @@ def _graph_factory(principal: Principal):
             {
                 "schema_version": 1,
                 "intent": "transfer",
-                "steps": ["inventory", "policy"],
+                "route": "transfer_inventory_policy",
                 "summary": "t",
             }
         ]

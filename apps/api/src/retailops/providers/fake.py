@@ -36,34 +36,34 @@ def _heuristic_plan(request: GenerationRequest) -> dict[str, Any] | None:
         return {
             "schema_version": 1,
             "intent": "policy",
-            "steps": ["policy"],
+            "route": "policy",
             "summary": "Policy question (fake routing).",
         }
     if "transfer" in text:
         return {
             "schema_version": 1,
             "intent": "transfer",
-            "steps": ["inventory", "policy"],
+            "route": "transfer_inventory_policy",
             "summary": "Transfer assessment (fake routing).",
         }
     if "sales" in text or "decline" in text:
         return {
             "schema_version": 1,
             "intent": "sales",
-            "steps": ["sales"],
+            "route": "sales",
             "summary": "Sales investigation (fake routing).",
         }
     if "inventory" in text or "stock" in text or "risk" in text:
         return {
             "schema_version": 1,
             "intent": "inventory",
-            "steps": ["inventory"],
+            "route": "inventory",
             "summary": "Inventory risk (fake routing).",
         }
     return {
         "schema_version": 1,
         "intent": "clarify",
-        "steps": [],
+        "route": "none",
         "summary": "Unclear request (fake routing).",
     }
 
