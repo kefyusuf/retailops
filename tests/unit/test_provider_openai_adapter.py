@@ -185,7 +185,6 @@ def test_factory_split_generation_openai_embeddings_ollama() -> None:
     # Issue #49: generation and embeddings compose independently — e.g.
     # vLLM (OpenAI-compatible) for planning + Ollama nomic for embeddings.
     from pydantic import SecretStr
-
     from retailops.config import Settings
     from retailops.providers.factory import get_embedding_provider, get_provider
 
@@ -221,7 +220,6 @@ def test_factory_embedding_provider_defaults_follow_generation() -> None:
 
 def test_default_profile_split_uses_embedding_provider() -> None:
     from pydantic import SecretStr
-
     from retailops.config import Settings
     from retailops.rag.ingestion import default_profile
 
