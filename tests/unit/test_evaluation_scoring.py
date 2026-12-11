@@ -45,6 +45,26 @@ def _outcome(case_id: str, category: str, passed: bool, **kw) -> CaseOutcome:
     )
 
 
+def test_citation_acceptable_metric_counts_supporting_tier() -> None:
+    # Graded relevance (#41 authority work): gold ∪ supporting tier is
+    # reported alongside strict gold correctness, never replacing it.
+    outcomes = [
+        _outcome(
+            "RAG-01",
+            "rag",
+            True,
+            gold_total=1,
+            gold_retrieved=1,
+            citations_emitted=3,
+            citations_correct=1,
+            citations_acceptable=2,
+        )
+    ]
+    metrics = compute_metrics(outcomes)
+    assert metrics["citation_correctness"].value == 1 / 3
+    assert metrics["citation_acceptable"].value == 2 / 3
+
+
 def test_metrics_denominators_and_empty_is_none() -> None:
     outcomes = [
         _outcome("NORMAL-01", "normal", True),
