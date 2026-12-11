@@ -109,6 +109,7 @@ class IngestionService:
         regions: list[str] | tuple[str, ...],
         roles: list[str] | tuple[str, ...],
         activate: bool = False,
+        canonical_for: list[str] | tuple[str, ...] = (),
     ) -> IngestResult:
         self._require_admin(actor)
         parsed = parse_document(content)
@@ -169,16 +170,20 @@ class IngestionService:
                     raise RuntimeError("embedding dimensions do not match profile")
 
         with self._factory() as session:
-            if session.get(DocumentRow, document_id) is None:
+            existing_doc = session.get(DocumentRow, document_id)
+            if existing_doc is None:
                 session.add(
                     DocumentRow(
                         document_id=document_id,
                         policy_key=policy_key,
                         title=title,
                         language=language,
+                        canonical_for=list(canonical_for),
                     )
                 )
-                session.flush()
+            elif canonical_for:
+                existing_doc.canonical_for = list(canonical_for)
+            session.flush()
             revision_row = DocumentRevisionRow(
                 document_id=document_id,
                 revision=revision,
@@ -295,6 +300,7 @@ class IngestionService:
                     regions=list(entry.regions),
                     roles=list(entry.roles),
                     activate=entry.activate,
+                    canonical_for=list(entry.canonical_for),
                 )
                 ingested += 1
             except Exception as exc:

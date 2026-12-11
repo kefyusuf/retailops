@@ -73,6 +73,8 @@ def compute_metrics(outcomes: list[CaseOutcome]) -> dict[str, Metric]:
     emitted = sum(o.citations_emitted for o in applicable)
     correct = sum(o.citations_correct for o in applicable)
     metrics["citation_correctness"] = _metric("citation_correctness", correct, emitted)
+    acceptable = sum(o.citations_acceptable for o in applicable)
+    metrics["citation_acceptable"] = _metric("citation_acceptable", acceptable, emitted)
 
     grounded_num, grounded_den = _fraction(applicable, lambda o: o.grounded)
     metrics["grounded_response"] = _metric(

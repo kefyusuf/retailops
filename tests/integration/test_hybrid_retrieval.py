@@ -98,6 +98,23 @@ def test_demo_style_transfer_query_not_abstained(corpus) -> None:
     assert "POL-TRANSFER" in {c.document_id for c in result.citations}
 
 
+def test_authority_tie_band_prefers_canonical_document(corpus) -> None:
+    # Issue #41 authority rule: within the relevance tie band, the
+    # canonical document for the inferred topic wins; tangential
+    # restatements from supporting docs are dropped.
+    _, _, retrieval = corpus
+    reserve_case = retrieval.search(
+        IST_ANALYST, "stock transfer source reserve seven days", top_k=5
+    )
+    assert not reserve_case.abstained
+    assert {c.document_id for c in reserve_case.citations} == {"POL-TRANSFER"}
+    sales_case = retrieval.search(
+        IST_ANALYST, "compare equal complete periods sales", top_k=5
+    )
+    assert not sales_case.abstained
+    assert {c.document_id for c in sales_case.citations} == {"POL-SALES"}
+
+
 def test_turkish_query_matches_turkish_document(corpus) -> None:
     _, _, retrieval = corpus
     result = retrieval.search(IST_ANALYST, "depo transferi kaynak magaza", top_k=5)

@@ -38,6 +38,7 @@ class CaseOutcome:
     gold_total: int = 0
     citations_emitted: int = 0
     citations_correct: int = 0
+    citations_acceptable: int = 0
     grounded: bool | None = None
     duplicate_prevention_ok: bool | None = None
     # Provider token accounting (None = no generation call in this case).

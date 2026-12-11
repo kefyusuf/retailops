@@ -20,6 +20,7 @@ from retailops.infrastructure.app_models import (
     DocumentRevisionRow,
     DocumentRow,
 )
+from retailops.rag.authority import infer_topics
 from retailops.rag.ingestion import EmbeddingProfile
 
 RRF_K = 60
@@ -62,6 +63,8 @@ class ScoredChunk:
     matched: int
     sentence_max: int
     fts_rank: float | None = None
+    document_id: str = ""
+    canonical: bool = False
 
 
 def _term_in_tokens(term: str, tokens: set[str]) -> bool:
@@ -117,12 +120,36 @@ def select_precise_citations(
     best_sentence = max(c.sentence_max for c in pool)
     ranks = [c.fts_rank for c in pool if c.fts_rank is not None]
     best_rank = max(ranks) if ranks else 0.0
-    return [
+    kept = [
         c
         for c in pool
         if c.sentence_max >= best_sentence - 1
         and (c.fts_rank is None or best_rank == 0.0 or c.fts_rank >= 0.6 * best_rank)
     ]
+    # Authority tie-band (issue #41, approved draft): when a canonical
+    # document for the inferred topic is among the kept set, supporting
+    # documents that merely tie it on relevance are dropped. Canonical
+    # citations are never dropped; with no canonical candidate this is
+    # a no-op.
+    canonicals = [c for c in kept if c.canonical]
+    if canonicals:
+        best_canon_sentence = max(c.sentence_max for c in canonicals)
+        canon_ranks = [c.fts_rank for c in canonicals if c.fts_rank is not None]
+        best_canon_rank = max(canon_ranks) if canon_ranks else None
+        filtered = [
+            c
+            for c in kept
+            if c.canonical
+            or c.sentence_max > best_canon_sentence
+            or (
+                best_canon_rank is not None
+                and c.fts_rank is not None
+                and c.fts_rank < 0.85 * best_canon_rank
+            )
+        ]
+        if filtered:
+            kept = filtered
+    return kept
 
 
 def _acl_matches(principal: Principal, regions: list[str], roles: list[str]) -> bool:
@@ -254,9 +281,9 @@ class RetrievalService:
             )
             fts_rows = fts_candidates[:CANDIDATE_LIMIT]
 
-            # Precision guard: chunks must cover a majority of query terms
-            # (all terms for 1-2 term queries); tangential partial matches
-            # are noise, not evidence.
+            # Precision guard (floor): chunks must match at least 2 query
+            # terms (1 for single-term queries); stronger coverage is
+            # enforced relatively during citation selection below.
             _threshold = precision_threshold(len(terms))
             fts_rows = [
                 r
@@ -285,6 +312,16 @@ class RetrievalService:
                     chunks_by_id[chunk.chunk_id] = row
 
             ordered_ids = sorted(scores, key=lambda cid: (-scores[cid], cid))[:top_k]
+            # Authority (issue #41): canonical documents for the inferred
+            # topic win relevance ties against supporting restatements.
+            inferred = infer_topics(terms)
+            canonical_doc_ids: set[str] = set()
+            if inferred:
+                for doc_id, topics in session.execute(
+                    select(DocumentRow.document_id, DocumentRow.canonical_for)
+                ).all():
+                    if set(topics or []) & inferred:
+                        canonical_doc_ids.add(str(doc_id))
             # Citation precision selection (issue #41): within the fused
             # top-k, drop chunks whose terms are scattered or whose FTS rank
             # is far below the best candidate. Ties are kept honestly.
@@ -294,6 +331,8 @@ class RetrievalService:
                     matched=matched_term_count(chunks_by_id[cid][0].text, terms),
                     sentence_max=sentence_max_matched(chunks_by_id[cid][0].text, terms),
                     fts_rank=fts_rank_by_chunk.get(cid),
+                    document_id=chunks_by_id[cid][0].document_id,
+                    canonical=chunks_by_id[cid][0].document_id in canonical_doc_ids,
                 )
                 for cid in ordered_ids
             ]

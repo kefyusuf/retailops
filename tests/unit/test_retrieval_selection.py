@@ -1,5 +1,6 @@
 """Citation precision selection helpers (issue #41 RED, deterministic)."""
 
+from retailops.rag.authority import infer_topics
 from retailops.rag.retrieval import (
     ScoredChunk,
     matched_term_count,
@@ -66,6 +67,64 @@ def test_selection_keeps_tied_gold_and_tangential_honestly() -> None:
 def test_selection_below_majority_pool_is_empty() -> None:
     weak = ScoredChunk(chunk_id="WEAK", matched=1, sentence_max=1, fts_rank=0.9)
     assert select_precise_citations([weak], term_count=6) == []
+
+
+def test_infer_topics_picks_best_scoring_topic() -> None:
+    assert infer_topics(
+        ["stock", "transfer", "source", "reserve", "seven", "days"]
+    ) == {"transfer-eligibility"}
+    assert infer_topics(["approval", "expires", "30", "minutes", "manager"]) == {
+        "approval-expiry"
+    }
+    assert infer_topics(["compare", "equal", "complete", "periods", "sales"]) == {
+        "sales-reporting"
+    }
+    assert infer_topics(["manager", "distinct", "proposer", "approver"]) == {
+        "approval-separation"
+    }
+    assert infer_topics(["transfer", "sku", "1042", "from", "ist", "002"]) == {
+        "transfer-eligibility"
+    }
+    assert infer_topics(["quantum", "flux"]) == set()
+
+
+def test_authority_tie_band_drops_tangential_keeps_canonical() -> None:
+    gold = ScoredChunk(
+        chunk_id="G",
+        document_id="POL-TRANSFER",
+        matched=5,
+        sentence_max=3,
+        fts_rank=0.9,
+        canonical=True,
+    )
+    tang = ScoredChunk(
+        chunk_id="T",
+        document_id="POL-RESERVE",
+        matched=6,
+        sentence_max=3,
+        fts_rank=0.8,
+        canonical=False,
+    )
+    selected = select_precise_citations([tang, gold], term_count=6)
+    assert [c.chunk_id for c in selected] == ["G"]
+
+
+def test_authority_never_drops_last_or_without_canonical() -> None:
+    tang = ScoredChunk(
+        chunk_id="T",
+        document_id="POL-RESERVE",
+        matched=6,
+        sentence_max=3,
+        fts_rank=0.9,
+        canonical=False,
+    )
+    assert [c.chunk_id for c in select_precise_citations([tang], term_count=6)] == ["T"]
+    unmarked = ScoredChunk(
+        chunk_id="U", document_id="POL-RESERVE", matched=6, sentence_max=3, fts_rank=0.9
+    )
+    assert [c.chunk_id for c in select_precise_citations([unmarked], term_count=6)] == [
+        "U"
+    ]
 
 
 def test_selection_relative_coverage_keeps_best_available() -> None:

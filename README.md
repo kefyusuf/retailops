@@ -5,7 +5,8 @@ A production-oriented reference implementation for governed, observable, evaluat
 units (M0–M6) implemented and VERIFIED with evidence in `planning/`.
 Loopback demo only; not a production-certified system and not a representation
 of any real retailer's internal infrastructure. See [RELEASE.md](docs/RELEASE.md)
-for the measured quality gates, known misses (citation_correctness 0.714 FAIL)
+for the measured quality gates (all deterministic gates PASS,
+including citation_correctness 1.000)
 and the bounded local-model live measurement.
 
 ## Quickstart
