@@ -265,8 +265,9 @@ Tied-case scores confirm the same wall as the LLM judge: RAG-01 gold
 score textual relevance — authority is not in the text. **No reranker
 integrated.** The remaining norm-aligned lever is explicit source
 authority (source-of-record hierarchy): see
-`docs/AUTHORITY-MAP-DRAFT.md` (proposal awaiting owner approval) —
-simulated effect precision 1.00 @ recall 1.0 if approved as written.
+`docs/AUTHORITY-MAP.md` — approved by the owner 2026-12-11 and
+implemented the same day: measured frozen precision **1.00** @
+recall 1.0 (see §7 follow-up in the authority doc).
 
 ## 8. References
 
