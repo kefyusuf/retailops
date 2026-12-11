@@ -11,6 +11,15 @@ for the measured quality gates (all deterministic gates PASS,
 including citation_correctness 1.000)
 and the bounded local-model live measurement.
 
+## Related project
+
+RetailOps is the end-to-end demo for agent orchestration, evidence-backed
+recommendations, manager approval, and transfer request verification.
+[RetailAgent AI](https://github.com/kefyusuf/retailagent-ai) is the companion
+backend project for deterministic transfer planning and simulated ERP
+execution. See the [nine-scenario planner comparison](docs/TRANSFER-PLANNER-COMPARISON.md)
+for where the rules agree and differ.
+
 ## Quickstart
 
 ```bash
@@ -33,9 +42,6 @@ Or `make demo` (bootstrap + up + migrate + seed). Quality gates:
 - UC-01: inventory risk and transfer recommendation (read-only).
 - UC-02: sales decline investigation with evidence and uncertainty.
 - UC-03: policy-aware transfer request, manager approval, execution and verification. This creates a request, not a physical stock movement.
-
-For a side-by-side look at the transfer rules, see the
-[RetailAgent AI planner comparison](docs/TRANSFER-PLANNER-COMPARISON.md).
 
 ## Stack
 
