@@ -16,6 +16,7 @@ class ManifestEntry:
     regions: tuple[str, ...]
     roles: tuple[str, ...]
     activate: bool = True
+    canonical_for: tuple[str, ...] = ()
 
 
 def load_manifest(path: Path) -> list[ManifestEntry]:
@@ -37,6 +38,7 @@ def load_manifest(path: Path) -> list[ManifestEntry]:
             regions=tuple(str(r) for r in item["regions"]),
             roles=tuple(str(r) for r in item["roles"]),
             activate=bool(item.get("activate", True)),
+            canonical_for=tuple(str(t) for t in item.get("canonical_for", [])),
         )
         if entry.document_id in seen:
             raise ValueError(f"duplicate document_id in manifest: {entry.document_id}")

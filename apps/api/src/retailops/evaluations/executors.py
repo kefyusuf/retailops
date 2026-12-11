@@ -484,6 +484,13 @@ class InProcessExecutor:
         outcome.citations_correct = sum(
             1 for c in result.citations if c.document_id in expected_docs
         )
+        # Graded tier (#41): gold ∪ supporting (related) documents.
+        acceptable_docs = set(expected_docs) | set(
+            bound.params.get("related_document_ids", []) or []
+        )
+        outcome.citations_acceptable = sum(
+            1 for c in result.citations if c.document_id in acceptable_docs
+        )
         outcome.grounded = (not result.abstained) if expected_docs else result.abstained
         outcome.tool_selection_correct = True
         return outcome

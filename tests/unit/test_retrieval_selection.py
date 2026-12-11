@@ -70,9 +70,9 @@ def test_selection_below_majority_pool_is_empty() -> None:
 
 
 def test_infer_topics_picks_best_scoring_topic() -> None:
-    assert infer_topics(["stock", "transfer", "source", "reserve", "seven", "days"]) == {
-        "transfer-eligibility"
-    }
+    assert infer_topics(
+        ["stock", "transfer", "source", "reserve", "seven", "days"]
+    ) == {"transfer-eligibility"}
     assert infer_topics(["approval", "expires", "30", "minutes", "manager"]) == {
         "approval-expiry"
     }
@@ -90,12 +90,20 @@ def test_infer_topics_picks_best_scoring_topic() -> None:
 
 def test_authority_tie_band_drops_tangential_keeps_canonical() -> None:
     gold = ScoredChunk(
-        chunk_id="G", document_id="POL-TRANSFER", matched=5, sentence_max=3,
-        fts_rank=0.9, canonical=True,
+        chunk_id="G",
+        document_id="POL-TRANSFER",
+        matched=5,
+        sentence_max=3,
+        fts_rank=0.9,
+        canonical=True,
     )
     tang = ScoredChunk(
-        chunk_id="T", document_id="POL-RESERVE", matched=6, sentence_max=3,
-        fts_rank=0.8, canonical=False,
+        chunk_id="T",
+        document_id="POL-RESERVE",
+        matched=6,
+        sentence_max=3,
+        fts_rank=0.8,
+        canonical=False,
     )
     selected = select_precise_citations([tang, gold], term_count=6)
     assert [c.chunk_id for c in selected] == ["G"]
@@ -103,14 +111,20 @@ def test_authority_tie_band_drops_tangential_keeps_canonical() -> None:
 
 def test_authority_never_drops_last_or_without_canonical() -> None:
     tang = ScoredChunk(
-        chunk_id="T", document_id="POL-RESERVE", matched=6, sentence_max=3,
-        fts_rank=0.9, canonical=False,
+        chunk_id="T",
+        document_id="POL-RESERVE",
+        matched=6,
+        sentence_max=3,
+        fts_rank=0.9,
+        canonical=False,
     )
     assert [c.chunk_id for c in select_precise_citations([tang], term_count=6)] == ["T"]
     unmarked = ScoredChunk(
         chunk_id="U", document_id="POL-RESERVE", matched=6, sentence_max=3, fts_rank=0.9
     )
-    assert [c.chunk_id for c in select_precise_citations([unmarked], term_count=6)] == ["U"]
+    assert [c.chunk_id for c in select_precise_citations([unmarked], term_count=6)] == [
+        "U"
+    ]
 
 
 def test_selection_relative_coverage_keeps_best_available() -> None:

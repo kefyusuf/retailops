@@ -161,6 +161,11 @@ class DocumentRow(AppBase):
     policy_key: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
     title: Mapped[str] = mapped_column(String(256), nullable=False)
     language: Mapped[str] = mapped_column(String(16), nullable=False)
+    # Governance metadata (issue #41): topics where this document is the
+    # canonical source. Empty = supporting/no authority.
+    canonical_for: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list
+    )
 
 
 class DocumentRevisionRow(AppBase):
