@@ -44,7 +44,7 @@ class IngestResponse(BaseModel):
 
 
 def _service(request: Request) -> IngestionService:
-    from retailops.providers.factory import get_provider
+    from retailops.providers.factory import get_embedding_provider
 
     settings = request.app.state.settings
     factory = request.app.state.session_factory
@@ -57,7 +57,7 @@ def _service(request: Request) -> IngestionService:
         )
     return IngestionService(
         factory,
-        embedding_provider=get_provider(settings),
+        embedding_provider=get_embedding_provider(settings),
         profile=default_profile(settings),
     )
 

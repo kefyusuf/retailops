@@ -18,7 +18,7 @@ from sqlalchemy.orm import sessionmaker
 from retailops.application.principal import Principal
 from retailops.config import Settings
 from retailops.infrastructure.app_models import AppBase
-from retailops.providers.factory import get_provider
+from retailops.providers.factory import get_embedding_provider
 from retailops.rag.ingestion import IngestionService, default_profile
 from retailops.rag.manifest import load_manifest
 
@@ -36,7 +36,7 @@ def main() -> int:
     engine = create_engine(url, pool_pre_ping=True)
     AppBase.metadata.create_all(engine)
     factory = sessionmaker(bind=engine, expire_on_commit=False)
-    provider = get_provider(settings)
+    provider = get_embedding_provider(settings)
     service = IngestionService(
         factory, embedding_provider=provider, profile=default_profile(settings)
     )

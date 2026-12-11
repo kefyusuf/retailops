@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     # LLM provider composition (fake is deterministic and keyless; openai is the
     # measured reference adapter). Model names are deployment config, not code.
     llm_provider: Literal["fake", "openai", "ollama"] = "fake"
+    # Embedding composition is independent (issue #49): None follows
+    # llm_provider; set explicitly for mixed setups (e.g. vLLM generation
+    # via OpenAI-compatible endpoint + Ollama nomic embeddings).
+    embedding_provider: Literal["fake", "openai", "ollama"] | None = None
     llm_model: str = "gpt-4.1-mini"
     embedding_model: str = "text-embedding-3-small"
     openai_api_key: SecretStr | None = None
