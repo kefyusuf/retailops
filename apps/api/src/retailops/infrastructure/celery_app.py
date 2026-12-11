@@ -127,7 +127,7 @@ def _build_graph_for_principal(
     from retailops.infrastructure.erp_client import (
         HttpErpClient,
     )
-    from retailops.providers.factory import get_provider
+    from retailops.providers.factory import get_embedding_provider, get_provider
     from retailops.rag.ingestion import default_profile
     from retailops.rag.retrieval import RetrievalService
     from retailops.tools.gateway import ToolGateway
@@ -139,7 +139,7 @@ def _build_graph_for_principal(
     if session_factory is not None:
         retrieval_service = RetrievalService(
             session_factory,
-            embedding_provider=provider,
+            embedding_provider=get_embedding_provider(settings),
             profile=default_profile(settings),
         )
 

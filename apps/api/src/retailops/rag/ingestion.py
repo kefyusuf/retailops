@@ -66,7 +66,9 @@ class ManifestReport:
 
 def default_profile(settings: Any) -> EmbeddingProfile:
     """Embedding profile for the configured provider (fake dims are fixed)."""
-    provider = getattr(settings, "llm_provider", "fake")
+    provider = getattr(settings, "embedding_provider", None) or getattr(
+        settings, "llm_provider", "fake"
+    )
     if provider == "fake":
         return EmbeddingProfile("fake-153", "fake-embedding-1", 153)
     if provider == "ollama":

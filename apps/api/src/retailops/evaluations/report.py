@@ -408,12 +408,13 @@ def main(argv: list[str] | None = None) -> int:
         )
         session.commit()
 
-    from retailops.providers.factory import get_provider
+    from retailops.providers.factory import get_embedding_provider, get_provider
 
     provider = get_provider(settings)
+    embedding_provider = get_embedding_provider(settings)
     profile = default_profile(settings)
     ingestion = IngestionService(
-        app_factory, embedding_provider=provider, profile=profile
+        app_factory, embedding_provider=embedding_provider, profile=profile
     )
     admin = Principal("admin", "admin", frozenset({"IST", "ANK"}))
     report_ingest = ingestion.ingest_manifest(
@@ -426,9 +427,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     retrieval = RetrievalService(
         app_factory,
-        embedding_provider=provider,
+        embedding_provider=embedding_provider,
         profile=profile,
-        use_vector=settings.llm_provider != "fake",
+        use_vector=(settings.embedding_provider or settings.llm_provider) != "fake",
     )
     from retailops.providers.fake import FakeProvider
     from retailops.rag.ingestion import EmbeddingProfile

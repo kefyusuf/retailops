@@ -75,6 +75,14 @@ RETAILOPS_LLM_MODEL=Qwen/Qwen3-8B-AWQ \
   # planner only; RAG embeddings still need an embedding-capable provider
 ```
 
+Mixed-engine composition is supported (issue #49): generation and
+embeddings are configured independently via `RETAILOPS_LLM_PROVIDER`
+(generation) and `RETAILOPS_EMBEDDING_PROVIDER` (embeddings, default:
+follow generation). Verified bounded live run: vLLM generation +
+Ollama `nomic-embed-text` embeddings → 12/12 cases, planner calls
+0.7–2.9 s (vs 5–19 s thinking-bound single-provider path), fake oracle
+unchanged (`evaluations/reports/2026-12-11-mixed-vllm-ollama/`).
+
 Caveats measured: do **not** send `chat_template_kwargs`
 (enable_thinking) to this vLLM/AWQ stack (whitespace-loop degeneration
 on some prompts); the adapter pins temperature=0 and caps output

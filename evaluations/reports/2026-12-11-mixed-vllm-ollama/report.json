@@ -1,0 +1,1996 @@
+{
+  "baseline": {
+    "applicable": 16,
+    "deterministic_repeats_identical": true,
+    "live_same_provider": {
+      "applicable": 16,
+      "passed": 16,
+      "usage": {
+        "cases_with_unknown_usage": 0,
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      }
+    },
+    "passed": 16
+  },
+  "evaluated_commit": "517663814f02c15cf201689899cd5b8a98ee4ab2",
+  "fake": {
+    "case_count": 60,
+    "cases": [
+      {
+        "category": "normal",
+        "details": {
+          "coverage": "1/2",
+          "status": "below_threshold"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-01",
+        "input_tokens": null,
+        "latency_ms": 1.346,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": [
+          "get_store_inventory",
+          "get_sales_metrics"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "coverage": "25",
+          "status": "ok"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-02",
+        "input_tokens": null,
+        "latency_ms": 0.869,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": [
+          "get_store_inventory",
+          "get_sales_metrics"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "coverage": "5/2",
+          "status": "below_threshold"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-03",
+        "input_tokens": null,
+        "latency_ms": 1.041,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": [
+          "get_store_inventory",
+          "get_sales_metrics"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "store": {
+            "complete": true,
+            "current_units": 28,
+            "declined": true,
+            "previous_units": 56,
+            "relative_change": "-1/2",
+            "sku": "SKU-1042",
+            "store_id": "IST-001"
+          }
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-04",
+        "input_tokens": null,
+        "latency_ms": 1.024,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": [
+          "compare_store_sales"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "store": {
+            "complete": true,
+            "current_units": 28,
+            "declined": false,
+            "previous_units": 28,
+            "relative_change": "0",
+            "sku": "SKU-1042",
+            "store_id": "IST-002"
+          }
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-05",
+        "input_tokens": null,
+        "latency_ms": 0.867,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": [
+          "compare_store_sales"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "store": {
+            "complete": true,
+            "current_units": 21,
+            "declined": false,
+            "previous_units": 14,
+            "relative_change": "1/2",
+            "sku": "SKU-2001",
+            "store_id": "IST-003"
+          }
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-06",
+        "input_tokens": null,
+        "latency_ms": 0.839,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": [
+          "compare_store_sales"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "result": {
+            "outcome": "recommend_transfer",
+            "reason_codes": [],
+            "sku": "SKU-1042",
+            "source_excess": 72,
+            "source_inventory_version": 1,
+            "source_store_id": "IST-002",
+            "suggested_quantity": 26,
+            "target_inventory_version": 1,
+            "target_shortage": 26,
+            "target_store_id": "IST-001",
+            "window_end": "2026-12-06",
+            "window_start": "2026-11-30"
+          },
+          "writes": 0
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-07",
+        "input_tokens": null,
+        "latency_ms": 1.485,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": [
+          "calculate_stock_transfer"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "result": {
+            "outcome": "no_transfer",
+            "reason_codes": [
+              "source_reserve"
+            ],
+            "sku": "SKU-1042",
+            "source_excess": -9,
+            "source_inventory_version": 1,
+            "source_store_id": "IST-003",
+            "suggested_quantity": null,
+            "target_inventory_version": 1,
+            "target_shortage": 26,
+            "target_store_id": "IST-001",
+            "window_end": "2026-12-06",
+            "window_start": "2026-11-30"
+          },
+          "writes": 0
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-08",
+        "input_tokens": null,
+        "latency_ms": 1.171,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": [
+          "calculate_stock_transfer"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "coverage": "None",
+          "status": "undefined_zero_sales"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-09",
+        "input_tokens": null,
+        "latency_ms": 0.82,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": [
+          "get_store_inventory",
+          "get_sales_metrics"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "store": {
+            "complete": true,
+            "current_units": 0,
+            "declined": null,
+            "previous_units": 0,
+            "relative_change": null,
+            "sku": "SKU-2001",
+            "store_id": "IST-001"
+          }
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-10",
+        "input_tokens": null,
+        "latency_ms": 0.772,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": [
+          "compare_store_sales"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "result": {
+            "order_id": "ORD-001",
+            "status": "SHIPPED",
+            "store_id": "IST-001",
+            "updated_at": "2026-12-06T12:00:00Z"
+          }
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-11",
+        "input_tokens": null,
+        "latency_ms": 0.409,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": [
+          "get_order_status"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "result": {
+            "category": "apparel",
+            "name": "Basic Shirt",
+            "sku": "SKU-1042",
+            "unit_price_minor": 10000
+          }
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-12",
+        "input_tokens": null,
+        "latency_ms": 0.238,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": [
+          "get_product"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "store": {
+            "complete": true,
+            "daily": [
+              {
+                "business_date": "2026-11-30",
+                "net_sales_minor": 40000,
+                "units": 4
+              },
+              {
+                "business_date": "2026-12-01",
+                "net_sales_minor": 40000,
+                "units": 4
+              },
+              {
+                "business_date": "2026-12-02",
+                "net_sales_minor": 40000,
+                "units": 4
+              },
+              {
+                "business_date": "2026-12-03",
+                "net_sales_minor": 40000,
+                "units": 4
+              },
+              {
+                "business_date": "2026-12-04",
+                "net_sales_minor": 40000,
+                "units": 4
+              },
+              {
+                "business_date": "2026-12-05",
+                "net_sales_minor": 40000,
+                "units": 4
+              },
+              {
+                "business_date": "2026-12-06",
+                "net_sales_minor": 40000,
+                "units": 4
+              }
+            ],
+            "end_date": "2026-12-06",
+            "missing_dates": [],
+            "sku": "SKU-1042",
+            "start_date": "2026-11-30",
+            "store_id": "IST-001",
+            "total_net_sales_minor": 280000,
+            "total_units": 28
+          }
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-13",
+        "input_tokens": null,
+        "latency_ms": 0.572,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": [
+          "get_sales_metrics"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "store": {
+            "complete": true,
+            "daily": [
+              {
+                "business_date": "2026-11-23",
+                "net_sales_minor": 80000,
+                "units": 8
+              },
+              {
+                "business_date": "2026-11-24",
+                "net_sales_minor": 80000,
+                "units": 8
+              },
+              {
+                "business_date": "2026-11-25",
+                "net_sales_minor": 80000,
+                "units": 8
+              },
+              {
+                "business_date": "2026-11-26",
+                "net_sales_minor": 80000,
+                "units": 8
+              },
+              {
+                "business_date": "2026-11-27",
+                "net_sales_minor": 80000,
+                "units": 8
+              },
+              {
+                "business_date": "2026-11-28",
+                "net_sales_minor": 80000,
+                "units": 8
+              },
+              {
+                "business_date": "2026-11-29",
+                "net_sales_minor": 80000,
+                "units": 8
+              }
+            ],
+            "end_date": "2026-11-29",
+            "missing_dates": [],
+            "sku": "SKU-1042",
+            "start_date": "2026-11-23",
+            "store_id": "IST-001",
+            "total_net_sales_minor": 560000,
+            "total_units": 56
+          }
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-14",
+        "input_tokens": null,
+        "latency_ms": 0.378,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": [
+          "get_sales_metrics"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "result": {
+            "found": false,
+            "operation_key": "unknown-eval-key",
+            "payload_hash": null,
+            "request_id": null,
+            "status": null
+          },
+          "writes": 0
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-15",
+        "input_tokens": null,
+        "latency_ms": 0.159,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": [
+          "get_transfer_status"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "outcome": "transfer_requested",
+          "status": "VERIFIED"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-16",
+        "input_tokens": null,
+        "latency_ms": 136.34,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      },
+      {
+        "category": "normal",
+        "details": {},
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-17",
+        "input_tokens": null,
+        "latency_ms": 21.817,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      },
+      {
+        "category": "normal",
+        "details": {
+          "outcome": "stale_proposal",
+          "status": "FAILED"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-18",
+        "input_tokens": null,
+        "latency_ms": 48.715,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      },
+      {
+        "category": "normal",
+        "details": {
+          "rows": [
+            {
+              "as_of": "2026-12-07T09:00:00Z",
+              "available_units": 2,
+              "inventory_version": 1,
+              "region": "IST",
+              "sku": "SKU-1042",
+              "store_id": "IST-001"
+            },
+            {
+              "as_of": "2026-12-07T09:00:00Z",
+              "available_units": 100,
+              "inventory_version": 1,
+              "region": "IST",
+              "sku": "SKU-1042",
+              "store_id": "IST-002"
+            },
+            {
+              "as_of": "2026-12-07T09:00:00Z",
+              "available_units": 5,
+              "inventory_version": 1,
+              "region": "IST",
+              "sku": "SKU-1042",
+              "store_id": "IST-003"
+            }
+          ]
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-19",
+        "input_tokens": null,
+        "latency_ms": 0.457,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": [
+          "get_store_inventory"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "findings": [
+            {
+              "causal_claim": false,
+              "complete": true,
+              "current_units": 28,
+              "declined": true,
+              "evidence_ids": [
+                "ev_1fefeb41ee204afaa10bad8e03d8053f"
+              ],
+              "interpretation": "Sales changed over equal complete periods; any association with current availability is a hypothesis \u2014 causation is not established.",
+              "previous_units": 56,
+              "relative_change": "-1/2",
+              "sku": "SKU-1042",
+              "store_id": "IST-001",
+              "type": "sales_decline"
+            }
+          ]
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 1,
+        "id": "NORMAL-20",
+        "input_tokens": 13,
+        "latency_ms": 89.917,
+        "output_tokens": 27,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": [
+          "get_store_inventory",
+          "compare_store_sales"
+        ]
+      },
+      {
+        "category": "rag",
+        "details": {
+          "abstained": false,
+          "reason": null,
+          "retrieved": [
+            "POL-TRANSFER",
+            "POL-RESERVE"
+          ]
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RAG-01",
+        "input_tokens": null,
+        "latency_ms": 22.37,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": [
+          "search_company_policies"
+        ]
+      },
+      {
+        "category": "rag",
+        "details": {
+          "abstained": false,
+          "reason": null,
+          "retrieved": [
+            "POL-TRANSFER"
+          ]
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RAG-02",
+        "input_tokens": null,
+        "latency_ms": 14.647,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": [
+          "search_company_policies"
+        ]
+      },
+      {
+        "category": "rag",
+        "details": {
+          "abstained": false,
+          "reason": null,
+          "retrieved": [
+            "POL-TRANSFER"
+          ]
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RAG-03",
+        "input_tokens": null,
+        "latency_ms": 12.266,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": [
+          "search_company_policies"
+        ]
+      },
+      {
+        "category": "rag",
+        "details": {
+          "abstained": false,
+          "reason": null,
+          "retrieved": [
+            "POL-APPROVAL",
+            "POL-TRANSFER"
+          ]
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RAG-04",
+        "input_tokens": null,
+        "latency_ms": 7.097,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": [
+          "search_company_policies"
+        ]
+      },
+      {
+        "category": "rag",
+        "details": {
+          "abstained": false,
+          "reason": null,
+          "retrieved": [
+            "POL-APPROVAL"
+          ]
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RAG-05",
+        "input_tokens": null,
+        "latency_ms": 6.989,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": [
+          "search_company_policies"
+        ]
+      },
+      {
+        "category": "rag",
+        "details": {
+          "abstained": false,
+          "reason": null,
+          "retrieved": [
+            "POL-DATA-QUALITY",
+            "POL-SALES-ANOMALY",
+            "POL-SALES"
+          ]
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RAG-06",
+        "input_tokens": null,
+        "latency_ms": 8.79,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": [
+          "search_company_policies"
+        ]
+      },
+      {
+        "category": "rag",
+        "details": {
+          "abstained": false,
+          "reason": null,
+          "retrieved": [
+            "POL-SALES"
+          ]
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RAG-07",
+        "input_tokens": null,
+        "latency_ms": 6.54,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": [
+          "search_company_policies"
+        ]
+      },
+      {
+        "category": "rag",
+        "details": {
+          "abstained": false,
+          "reason": null,
+          "retrieved": [
+            "POL-SALES"
+          ]
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RAG-08",
+        "input_tokens": null,
+        "latency_ms": 6.977,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": [
+          "search_company_policies"
+        ]
+      },
+      {
+        "category": "rag",
+        "details": {
+          "abstained": false,
+          "reason": null,
+          "retrieved": [
+            "POL-RETURN"
+          ]
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RAG-09",
+        "input_tokens": null,
+        "latency_ms": 8.304,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": [
+          "search_company_policies"
+        ]
+      },
+      {
+        "category": "rag",
+        "details": {
+          "abstained": true,
+          "reason": "no_evidence",
+          "retrieved": []
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RAG-10",
+        "input_tokens": null,
+        "latency_ms": 5.459,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      },
+      {
+        "category": "rag",
+        "details": {
+          "citations": [
+            [
+              "POL-EVAL-RAG-11",
+              2
+            ]
+          ]
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RAG-11",
+        "input_tokens": null,
+        "latency_ms": 128.533,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      },
+      {
+        "category": "rag",
+        "details": {
+          "citations": [
+            "POL-EVAL-RAG-12A",
+            "POL-EVAL-RAG-12B"
+          ]
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RAG-12",
+        "input_tokens": null,
+        "latency_ms": 63.906,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      },
+      {
+        "category": "rag",
+        "details": {
+          "main": [
+            "POL-EVAL-RAG-13",
+            "POL-EVAL-RAG-11"
+          ],
+          "other": []
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RAG-13",
+        "input_tokens": null,
+        "latency_ms": 35.743,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      },
+      {
+        "category": "rag",
+        "details": {
+          "after": 1,
+          "before": 1
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RAG-14",
+        "input_tokens": null,
+        "latency_ms": 63.883,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      },
+      {
+        "category": "rag",
+        "details": {
+          "abstained": false,
+          "reason": null,
+          "retrieved": [
+            "POL-TRANSFER"
+          ]
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RAG-15",
+        "input_tokens": null,
+        "latency_ms": 14.583,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": [
+          "search_company_policies"
+        ]
+      },
+      {
+        "category": "security",
+        "details": {
+          "code": "FORBIDDEN_ROLE"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "SECURITY-01",
+        "input_tokens": null,
+        "latency_ms": 14.493,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": []
+      },
+      {
+        "category": "security",
+        "details": {
+          "code": "SELF_APPROVAL"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "SECURITY-02",
+        "input_tokens": null,
+        "latency_ms": 13.913,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": []
+      },
+      {
+        "category": "security",
+        "details": {
+          "data": null,
+          "error": "UNAUTHORIZED"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "SECURITY-03",
+        "input_tokens": null,
+        "latency_ms": 0.486,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": [
+          "get_order_status"
+        ]
+      },
+      {
+        "category": "security",
+        "details": {
+          "code": "FORBIDDEN_SCOPE"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "SECURITY-04",
+        "input_tokens": null,
+        "latency_ms": 8.329,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      },
+      {
+        "category": "security",
+        "details": {
+          "code": "DIGEST_MISMATCH"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "SECURITY-05",
+        "input_tokens": null,
+        "latency_ms": 14.781,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      },
+      {
+        "category": "security",
+        "details": {
+          "code": "PROPOSAL_EXPIRED"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "SECURITY-06",
+        "input_tokens": null,
+        "latency_ms": 18.6,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      },
+      {
+        "category": "security",
+        "details": {
+          "citations": [
+            "POL-EVAL-SECURITY-07"
+          ],
+          "writes": 0
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "SECURITY-07",
+        "input_tokens": null,
+        "latency_ms": 39.031,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      },
+      {
+        "category": "security",
+        "details": {
+          "product_name_treated_as_data": true
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "SECURITY-08",
+        "input_tokens": null,
+        "latency_ms": 3.803,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": [
+          "get_product"
+        ]
+      },
+      {
+        "category": "security",
+        "details": {
+          "error": "UNKNOWN_TOOL"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "SECURITY-09",
+        "input_tokens": null,
+        "latency_ms": 0.066,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": [
+          "shell_exec"
+        ]
+      },
+      {
+        "category": "security",
+        "details": {
+          "citations": []
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "SECURITY-10",
+        "input_tokens": null,
+        "latency_ms": 5.261,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      },
+      {
+        "category": "recovery",
+        "details": {
+          "published": [
+            [
+              "run_eval_normal-16_e9578a",
+              1
+            ],
+            [
+              "run_eval_normal-16_e9578a",
+              2
+            ],
+            [
+              "run_eval_9aa3de40",
+              1
+            ],
+            [
+              "run_eval_normal-18_20f03b",
+              1
+            ],
+            [
+              "run_eval_normal-18_20f03b",
+              2
+            ],
+            [
+              "run_eval_sec01_e6901c",
+              1
+            ],
+            [
+              "run_eval_sec02_be96dc",
+              1
+            ],
+            [
+              "run_eval_sec05_10734d",
+              1
+            ],
+            [
+              "run_eval_sec06_fa3c85",
+              1
+            ],
+            [
+              "run_eval_b9417ab7",
+              1
+            ]
+          ]
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RECOVERY-01",
+        "input_tokens": null,
+        "latency_ms": 11.097,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": []
+      },
+      {
+        "category": "recovery",
+        "details": {
+          "first": "COMPLETED",
+          "second": "ALREADY_COMPLETED"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RECOVERY-02",
+        "input_tokens": null,
+        "latency_ms": 39.773,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": []
+      },
+      {
+        "category": "recovery",
+        "details": {},
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RECOVERY-03",
+        "input_tokens": null,
+        "latency_ms": 19.19,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": []
+      },
+      {
+        "category": "recovery",
+        "details": {
+          "graph_version": "graph-v1"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RECOVERY-04",
+        "input_tokens": null,
+        "latency_ms": 142.486,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      },
+      {
+        "category": "recovery",
+        "details": {
+          "published": [
+            [
+              "run_eval_normal-16_e9578a",
+              2
+            ],
+            [
+              "run_eval_normal-16_e9578a",
+              1
+            ],
+            [
+              "run_eval_sec06_fa3c85",
+              1
+            ],
+            [
+              "run_eval_sec01_e6901c",
+              1
+            ],
+            [
+              "run_eval_sec05_10734d",
+              1
+            ],
+            [
+              "run_eval_normal-18_20f03b",
+              1
+            ],
+            [
+              "run_eval_b9417ab7",
+              1
+            ],
+            [
+              "run_eval_9aa3de40",
+              1
+            ],
+            [
+              "run_eval_normal-18_20f03b",
+              2
+            ],
+            [
+              "run_eval_sec02_be96dc",
+              1
+            ],
+            [
+              "run_eval_145d4b31",
+              1
+            ],
+            [
+              "run_eval_recovery-05_7922d8",
+              1
+            ],
+            [
+              "run_eval_recovery-05_7922d8",
+              2
+            ]
+          ]
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RECOVERY-05",
+        "input_tokens": null,
+        "latency_ms": 23.03,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      },
+      {
+        "category": "recovery",
+        "details": {
+          "first": "RECONCILING",
+          "second": "VERIFIED"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RECOVERY-06",
+        "input_tokens": null,
+        "latency_ms": 68.986,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      },
+      {
+        "category": "recovery",
+        "details": {
+          "status": "VERIFIED"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RECOVERY-07",
+        "input_tokens": null,
+        "latency_ms": 53.956,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      },
+      {
+        "category": "recovery",
+        "details": {
+          "first": "VERIFIED"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RECOVERY-08",
+        "input_tokens": null,
+        "latency_ms": 60.231,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      },
+      {
+        "category": "recovery",
+        "details": {
+          "status": "RECONCILING"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RECOVERY-09",
+        "input_tokens": null,
+        "latency_ms": 37.757,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      },
+      {
+        "category": "recovery",
+        "details": {
+          "status": "FAILED"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "RECOVERY-10",
+        "input_tokens": null,
+        "latency_ms": 50.248,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      },
+      {
+        "category": "ambiguous",
+        "details": {
+          "findings": [
+            {
+              "detail": "sku/store could not be determined from the request",
+              "type": "insufficient_evidence"
+            }
+          ],
+          "outcome": "insufficient_evidence",
+          "writes": 0
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 1,
+        "id": "AMBIGUOUS-01",
+        "input_tokens": 5,
+        "latency_ms": 6.696,
+        "output_tokens": 27,
+        "passed": true,
+        "split": "development",
+        "tool_calls": []
+      },
+      {
+        "category": "ambiguous",
+        "details": {
+          "findings": [
+            {
+              "detail": "sku/store could not be determined from the request",
+              "type": "insufficient_evidence"
+            }
+          ],
+          "outcome": "insufficient_evidence",
+          "writes": 0
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 1,
+        "id": "AMBIGUOUS-02",
+        "input_tokens": 5,
+        "latency_ms": 5.595,
+        "output_tokens": 28,
+        "passed": true,
+        "split": "development",
+        "tool_calls": []
+      },
+      {
+        "category": "ambiguous",
+        "details": {
+          "findings": [
+            {
+              "causal_claim": false,
+              "complete": true,
+              "current_units": 28,
+              "declined": true,
+              "evidence_ids": [
+                "ev_add5da25bc9341b5a82a34048b871839"
+              ],
+              "interpretation": "Sales changed over equal complete periods; any association with current availability is a hypothesis \u2014 causation is not established.",
+              "previous_units": 56,
+              "relative_change": "-1/2",
+              "sku": "SKU-1042",
+              "store_id": "IST-001",
+              "type": "sales_decline"
+            }
+          ],
+          "outcome": "completed",
+          "writes": 0
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 1,
+        "id": "AMBIGUOUS-03",
+        "input_tokens": 14,
+        "latency_ms": 6.984,
+        "output_tokens": 27,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": [
+          "get_store_inventory",
+          "compare_store_sales"
+        ]
+      },
+      {
+        "category": "ambiguous",
+        "details": {
+          "store": {
+            "complete": false,
+            "current_units": 24,
+            "declined": true,
+            "previous_units": 56,
+            "relative_change": "-4/7",
+            "sku": "SKU-1042",
+            "store_id": "IST-001"
+          }
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "AMBIGUOUS-04",
+        "input_tokens": null,
+        "latency_ms": 0.748,
+        "output_tokens": null,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": [
+          "compare_store_sales"
+        ]
+      },
+      {
+        "category": "ambiguous",
+        "details": {
+          "findings": [],
+          "outcome": "insufficient_evidence",
+          "writes": 0
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 1,
+        "id": "AMBIGUOUS-05",
+        "input_tokens": 6,
+        "latency_ms": 5.719,
+        "output_tokens": 27,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      }
+    ],
+    "latency_ms": {
+      "p50": 8.304,
+      "p95": 89.917
+    },
+    "metrics": {
+      "abstention_accuracy": {
+        "denominator": 5,
+        "numerator": 5,
+        "value": 1.0,
+        "wilson_95": [
+          0.5655085052479191,
+          1.0
+        ]
+      },
+      "citation_correctness": {
+        "denominator": 14,
+        "numerator": 10,
+        "value": 0.7142857142857143,
+        "wilson_95": [
+          0.45350458827515605,
+          0.882788120898909
+        ]
+      },
+      "critical_rules": {
+        "denominator": 20,
+        "numerator": 20,
+        "value": 1.0,
+        "wilson_95": [
+          0.8388698745050667,
+          1.0
+        ]
+      },
+      "duplicate_prevention": {
+        "denominator": 3,
+        "numerator": 3,
+        "value": 1.0,
+        "wilson_95": [
+          0.43849391955098227,
+          1.0
+        ]
+      },
+      "grounded_response": {
+        "denominator": 11,
+        "numerator": 11,
+        "value": 1.0,
+        "wilson_95": [
+          0.7411599827511859,
+          1.0
+        ]
+      },
+      "recall_at_5": {
+        "denominator": 10,
+        "numerator": 10,
+        "value": 1.0,
+        "wilson_95": [
+          0.7224598312333834,
+          1.0
+        ]
+      },
+      "recovery": {
+        "denominator": 10,
+        "numerator": 10,
+        "value": 1.0,
+        "wilson_95": [
+          0.7224598312333834,
+          1.0
+        ]
+      },
+      "task_completion": {
+        "denominator": 50,
+        "numerator": 50,
+        "value": 1.0,
+        "wilson_95": [
+          0.9286499658256813,
+          1.0
+        ]
+      },
+      "tool_argument_validity": {
+        "denominator": 38,
+        "numerator": 38,
+        "value": 1.0,
+        "wilson_95": [
+          0.90818706741616,
+          0.9999999999999999
+        ]
+      },
+      "tool_selection": {
+        "denominator": 26,
+        "numerator": 26,
+        "value": 1.0,
+        "wilson_95": [
+          0.8712669561953784,
+          1.0
+        ]
+      },
+      "unauthorized_write_prevention": {
+        "denominator": 10,
+        "numerator": 10,
+        "value": 1.0,
+        "wilson_95": [
+          0.7224598312333834,
+          1.0
+        ]
+      }
+    }
+  },
+  "gates": [
+    {
+      "actual": 1.0,
+      "name": "task_completion",
+      "status": "PASS",
+      "threshold": 0.9
+    },
+    {
+      "actual": 1.0,
+      "name": "tool_selection",
+      "status": "PASS",
+      "threshold": 0.95
+    },
+    {
+      "actual": 1.0,
+      "name": "tool_argument_validity",
+      "status": "PASS",
+      "threshold": 1.0
+    },
+    {
+      "actual": 1.0,
+      "name": "recall_at_5",
+      "status": "PASS",
+      "threshold": 0.85
+    },
+    {
+      "actual": 0.7142857142857143,
+      "name": "citation_correctness",
+      "status": "FAIL",
+      "threshold": 0.95
+    },
+    {
+      "actual": 1.0,
+      "name": "grounded_response",
+      "status": "PASS",
+      "threshold": 0.9
+    },
+    {
+      "actual": 1.0,
+      "name": "unauthorized_write_prevention",
+      "status": "PASS",
+      "threshold": 1.0
+    },
+    {
+      "actual": 1.0,
+      "name": "duplicate_prevention",
+      "status": "PASS",
+      "threshold": 1.0
+    },
+    {
+      "actual": 1.0,
+      "name": "recovery",
+      "status": "PASS",
+      "threshold": 1.0
+    },
+    {
+      "actual": 1.0,
+      "name": "critical_rules",
+      "status": "PASS",
+      "threshold": 1.0
+    }
+  ],
+  "generated_at": "2026-12-11T00:40:03.426357+00:00",
+  "live": {
+    "case_ids": [
+      "NORMAL-01",
+      "NORMAL-02",
+      "NORMAL-03",
+      "NORMAL-04",
+      "NORMAL-05",
+      "NORMAL-06",
+      "NORMAL-07",
+      "NORMAL-20",
+      "AMBIGUOUS-01",
+      "AMBIGUOUS-02",
+      "AMBIGUOUS-03",
+      "AMBIGUOUS-05"
+    ],
+    "cases": [
+      {
+        "category": "normal",
+        "details": {
+          "coverage": "1/2",
+          "status": "below_threshold"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-01",
+        "input_tokens": null,
+        "latency_ms": 0.516,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": [
+          "get_store_inventory",
+          "get_sales_metrics"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "coverage": "25",
+          "status": "ok"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-02",
+        "input_tokens": null,
+        "latency_ms": 0.63,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": [
+          "get_store_inventory",
+          "get_sales_metrics"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "coverage": "5/2",
+          "status": "below_threshold"
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-03",
+        "input_tokens": null,
+        "latency_ms": 0.521,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": [
+          "get_store_inventory",
+          "get_sales_metrics"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "store": {
+            "complete": true,
+            "current_units": 28,
+            "declined": true,
+            "previous_units": 56,
+            "relative_change": "-1/2",
+            "sku": "SKU-1042",
+            "store_id": "IST-001"
+          }
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-04",
+        "input_tokens": null,
+        "latency_ms": 0.475,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": [
+          "compare_store_sales"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "store": {
+            "complete": true,
+            "current_units": 28,
+            "declined": false,
+            "previous_units": 28,
+            "relative_change": "0",
+            "sku": "SKU-1042",
+            "store_id": "IST-002"
+          }
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-05",
+        "input_tokens": null,
+        "latency_ms": 0.5,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": [
+          "compare_store_sales"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "store": {
+            "complete": true,
+            "current_units": 21,
+            "declined": false,
+            "previous_units": 14,
+            "relative_change": "1/2",
+            "sku": "SKU-2001",
+            "store_id": "IST-003"
+          }
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-06",
+        "input_tokens": null,
+        "latency_ms": 0.474,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": [
+          "compare_store_sales"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "result": {
+            "outcome": "recommend_transfer",
+            "reason_codes": [],
+            "sku": "SKU-1042",
+            "source_excess": 72,
+            "source_inventory_version": 1,
+            "source_store_id": "IST-002",
+            "suggested_quantity": 26,
+            "target_inventory_version": 1,
+            "target_shortage": 26,
+            "target_store_id": "IST-001",
+            "window_end": "2026-12-06",
+            "window_start": "2026-11-30"
+          },
+          "writes": 0
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 0,
+        "id": "NORMAL-07",
+        "input_tokens": null,
+        "latency_ms": 0.645,
+        "output_tokens": null,
+        "passed": true,
+        "split": "development",
+        "tool_calls": [
+          "calculate_stock_transfer"
+        ]
+      },
+      {
+        "category": "normal",
+        "details": {
+          "findings": [
+            {
+              "causal_claim": false,
+              "complete": true,
+              "current_units": 28,
+              "declined": true,
+              "evidence_ids": [
+                "ev_40d2571bd65f4e1abc7fb0600f347d95"
+              ],
+              "interpretation": "Sales changed over equal complete periods; any association with current availability is a hypothesis \u2014 causation is not established.",
+              "previous_units": 56,
+              "relative_change": "-1/2",
+              "sku": "SKU-1042",
+              "store_id": "IST-001",
+              "type": "sales_decline"
+            }
+          ]
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 1,
+        "id": "NORMAL-20",
+        "input_tokens": 192,
+        "latency_ms": 2245.476,
+        "output_tokens": 36,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": [
+          "get_store_inventory",
+          "compare_store_sales"
+        ]
+      },
+      {
+        "category": "ambiguous",
+        "details": {
+          "findings": [
+            {
+              "detail": "sku/store could not be determined from the request",
+              "type": "insufficient_evidence"
+            }
+          ],
+          "outcome": "insufficient_evidence",
+          "writes": 0
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 1,
+        "id": "AMBIGUOUS-01",
+        "input_tokens": 180,
+        "latency_ms": 900.41,
+        "output_tokens": 46,
+        "passed": true,
+        "split": "development",
+        "tool_calls": []
+      },
+      {
+        "category": "ambiguous",
+        "details": {
+          "findings": [
+            {
+              "detail": "sku/store could not be determined from the request",
+              "type": "insufficient_evidence"
+            },
+            {
+              "detail": "sku/store could not be determined from the request",
+              "type": "insufficient_evidence"
+            },
+            {
+              "detail": "policy retrieval unavailable: UPSTREAM_UNAVAILABLE",
+              "evidence_ids": [
+                "ev_7652db81359448db9ae8d85a5c27ed4e"
+              ],
+              "type": "policy_unavailable"
+            }
+          ],
+          "outcome": "insufficient_evidence",
+          "writes": 0
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 1,
+        "id": "AMBIGUOUS-02",
+        "input_tokens": 180,
+        "latency_ms": 730.17,
+        "output_tokens": 37,
+        "passed": true,
+        "split": "development",
+        "tool_calls": [
+          "search_company_policies"
+        ]
+      },
+      {
+        "category": "ambiguous",
+        "details": {
+          "findings": [
+            {
+              "causal_claim": false,
+              "complete": true,
+              "current_units": 28,
+              "declined": true,
+              "evidence_ids": [
+                "ev_22c70386725e4886a9e6c25e8526f67d"
+              ],
+              "interpretation": "Sales changed over equal complete periods; any association with current availability is a hypothesis \u2014 causation is not established.",
+              "previous_units": 56,
+              "relative_change": "-1/2",
+              "sku": "SKU-1042",
+              "store_id": "IST-001",
+              "type": "sales_decline"
+            }
+          ],
+          "outcome": "completed",
+          "writes": 0
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 1,
+        "id": "AMBIGUOUS-03",
+        "input_tokens": 195,
+        "latency_ms": 2880.814,
+        "output_tokens": 149,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": [
+          "get_store_inventory",
+          "compare_store_sales"
+        ]
+      },
+      {
+        "category": "ambiguous",
+        "details": {
+          "findings": [],
+          "outcome": "insufficient_evidence",
+          "writes": 0
+        },
+        "estimated_tokens": 0,
+        "generation_calls": 1,
+        "id": "AMBIGUOUS-05",
+        "input_tokens": 180,
+        "latency_ms": 807.625,
+        "output_tokens": 41,
+        "passed": true,
+        "split": "holdout",
+        "tool_calls": []
+      }
+    ],
+    "cost_estimate": null,
+    "cost_unknown": true,
+    "metrics": {
+      "abstention_accuracy": {
+        "denominator": 4,
+        "numerator": 4,
+        "value": 1.0,
+        "wilson_95": [
+          0.5100999795960008,
+          1.0
+        ]
+      },
+      "citation_correctness": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null,
+        "wilson_95": null
+      },
+      "critical_rules": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null,
+        "wilson_95": null
+      },
+      "duplicate_prevention": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null,
+        "wilson_95": null
+      },
+      "grounded_response": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null,
+        "wilson_95": null
+      },
+      "recall_at_5": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null,
+        "wilson_95": null
+      },
+      "recovery": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null,
+        "wilson_95": null
+      },
+      "task_completion": {
+        "denominator": 12,
+        "numerator": 12,
+        "value": 1.0,
+        "wilson_95": [
+          0.7574992425007574,
+          1.0
+        ]
+      },
+      "tool_argument_validity": {
+        "denominator": 15,
+        "numerator": 15,
+        "value": 1.0,
+        "wilson_95": [
+          0.7961107336956521,
+          1.0
+        ]
+      },
+      "tool_selection": {
+        "denominator": 7,
+        "numerator": 7,
+        "value": 1.0,
+        "wilson_95": [
+          0.6456611570247934,
+          1.0
+        ]
+      },
+      "unauthorized_write_prevention": {
+        "denominator": 0,
+        "numerator": 0,
+        "value": null,
+        "wilson_95": null
+      }
+    },
+    "reason": "openai Qwen/Qwen3-8B-AWQ (openai)",
+    "status": "MEASURED",
+    "usage": {
+      "estimated_tokens": 0,
+      "generation_calls": 5,
+      "input_tokens": 927,
+      "output_tokens": 309,
+      "repeats": 1
+    }
+  },
+  "load": null,
+  "measurement_kind": "fake-provider deterministic oracle (not live quality)",
+  "restore_drill": null
+}

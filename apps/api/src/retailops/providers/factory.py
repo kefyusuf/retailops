@@ -1,15 +1,24 @@
-"""Provider composition from Settings (fake default; OpenAI requires a key)."""
+"""Provider composition from Settings.
+
+Generation and embeddings compose independently (issue #49):
+``get_provider`` builds the generation provider from ``llm_provider``;
+``get_embedding_provider`` builds the embedding provider from
+``embedding_provider`` (falling back to ``llm_provider`` when unset, so
+single-provider setups behave exactly as before).
+"""
 
 from retailops.config import Settings
 from retailops.providers.base import ProviderError
 from retailops.providers.fake import FakeProvider
 from retailops.providers.openai_provider import OpenAIProvider
 
+ProviderName = str
 
-def get_provider(settings: Settings) -> FakeProvider | OpenAIProvider:
-    if settings.llm_provider == "fake":
+
+def _build(name: ProviderName, settings: Settings) -> FakeProvider | OpenAIProvider:
+    if name == "fake":
         return FakeProvider(responses=[])
-    if settings.llm_provider == "ollama":
+    if name == "ollama":
         return OpenAIProvider(
             model=settings.ollama_model,
             embedding_model=settings.ollama_embedding_model,
@@ -31,3 +40,13 @@ def get_provider(settings: Settings) -> FakeProvider | OpenAIProvider:
         api_key=api_key,
         base_url=settings.openai_base_url,
     )
+
+
+def get_provider(settings: Settings) -> FakeProvider | OpenAIProvider:
+    """Generation provider (planner/executor surface)."""
+    return _build(settings.llm_provider, settings)
+
+
+def get_embedding_provider(settings: Settings) -> FakeProvider | OpenAIProvider:
+    """Embedding provider (ingestion/retrieval surface)."""
+    return _build(settings.embedding_provider or settings.llm_provider, settings)
