@@ -1,0 +1,532 @@
+{
+  "generated_at": "2026-12-11T01:08:27.434155+00:00",
+  "reranker_model": "BAAI/bge-reranker-v2-m3",
+  "reranker_base_url": "http://127.0.0.1:8003",
+  "rerank_latency_s_median_per_query": 0.018,
+  "variants": {
+    "deterministic": {
+      "precision": 0.667,
+      "recall": 1.0,
+      "correct": 10,
+      "emitted": 15
+    },
+    "B_top5": {
+      "precision": 0.429,
+      "recall": 1.0,
+      "correct": 12,
+      "emitted": 28
+    },
+    "C_abs05": {
+      "precision": 0.526,
+      "recall": 1.0,
+      "correct": 10,
+      "emitted": 19
+    },
+    "D_rel05": {
+      "precision": 0.526,
+      "recall": 1.0,
+      "correct": 10,
+      "emitted": 19
+    },
+    "E_det_filtered": {
+      "precision": 0.667,
+      "recall": 1.0,
+      "correct": 10,
+      "emitted": 15
+    },
+    "F_top1": {
+      "precision": 0.7,
+      "recall": 0.7,
+      "correct": 7,
+      "emitted": 10
+    }
+  },
+  "cases": [
+    {
+      "id": "RAG-01",
+      "query": "stock transfer source reserve seven days",
+      "gold": [
+        "POL-TRANSFER"
+      ],
+      "pool_size": 5,
+      "deterministic": [
+        "POL-TRANSFER",
+        "POL-RESERVE"
+      ],
+      "B_top5": [
+        "POL-TRANSFER",
+        "POL-RESERVE",
+        "POL-RESERVE",
+        "POL-TRANSFER",
+        "POL-TRANSFER"
+      ],
+      "C_abs05": [
+        "POL-TRANSFER",
+        "POL-RESERVE"
+      ],
+      "D_rel05": [
+        "POL-TRANSFER",
+        "POL-RESERVE"
+      ],
+      "E_det_filtered": [
+        "POL-TRANSFER",
+        "POL-RESERVE"
+      ],
+      "F_top1": [
+        "POL-TRANSFER"
+      ],
+      "scores": [
+        {
+          "chunk_id": "POL-TRANSFER-r1-c1",
+          "document_id": "POL-TRANSFER",
+          "score": 0.9865
+        },
+        {
+          "chunk_id": "POL-RESERVE-r1-c0",
+          "document_id": "POL-RESERVE",
+          "score": 0.9659
+        },
+        {
+          "chunk_id": "POL-RESERVE-r1-c1",
+          "document_id": "POL-RESERVE",
+          "score": 0.0485
+        },
+        {
+          "chunk_id": "POL-TRANSFER-r1-c2",
+          "document_id": "POL-TRANSFER",
+          "score": 0.007
+        },
+        {
+          "chunk_id": "POL-TRANSFER-r1-c0",
+          "document_id": "POL-TRANSFER",
+          "score": 0.0017
+        }
+      ]
+    },
+    {
+      "id": "RAG-02",
+      "query": "target seven days coverage transfer",
+      "gold": [
+        "POL-TRANSFER"
+      ],
+      "pool_size": 2,
+      "deterministic": [
+        "POL-TRANSFER"
+      ],
+      "B_top5": [
+        "POL-TRANSFER",
+        "POL-RESERVE"
+      ],
+      "C_abs05": [
+        "POL-TRANSFER"
+      ],
+      "D_rel05": [
+        "POL-TRANSFER"
+      ],
+      "E_det_filtered": [
+        "POL-TRANSFER"
+      ],
+      "F_top1": [
+        "POL-TRANSFER"
+      ],
+      "scores": [
+        {
+          "chunk_id": "POL-TRANSFER-r1-c1",
+          "document_id": "POL-TRANSFER",
+          "score": 0.8591
+        },
+        {
+          "chunk_id": "POL-RESERVE-r1-c0",
+          "document_id": "POL-RESERVE",
+          "score": 0.0149
+        }
+      ]
+    },
+    {
+      "id": "RAG-03",
+      "query": "transfer limit 50 units",
+      "gold": [
+        "POL-TRANSFER"
+      ],
+      "pool_size": 6,
+      "deterministic": [
+        "POL-TRANSFER",
+        "POL-EVAL-RAG-12A"
+      ],
+      "B_top5": [
+        "POL-EVAL-RAG-12A",
+        "POL-TRANSFER",
+        "POL-TRANSFER-LIMITS",
+        "POL-EVAL-RAG-12B",
+        "POL-RESERVE"
+      ],
+      "C_abs05": [
+        "POL-EVAL-RAG-12A",
+        "POL-TRANSFER",
+        "POL-TRANSFER-LIMITS"
+      ],
+      "D_rel05": [
+        "POL-EVAL-RAG-12A",
+        "POL-TRANSFER",
+        "POL-TRANSFER-LIMITS"
+      ],
+      "E_det_filtered": [
+        "POL-TRANSFER",
+        "POL-EVAL-RAG-12A"
+      ],
+      "F_top1": [
+        "POL-EVAL-RAG-12A"
+      ],
+      "scores": [
+        {
+          "chunk_id": "POL-EVAL-RAG-12A-r1-c0",
+          "document_id": "POL-EVAL-RAG-12A",
+          "score": 0.997
+        },
+        {
+          "chunk_id": "POL-TRANSFER-r1-c1",
+          "document_id": "POL-TRANSFER",
+          "score": 0.9823
+        },
+        {
+          "chunk_id": "POL-TRANSFER-LIMITS-r1-c0",
+          "document_id": "POL-TRANSFER-LIMITS",
+          "score": 0.9658
+        },
+        {
+          "chunk_id": "POL-EVAL-RAG-12B-r1-c0",
+          "document_id": "POL-EVAL-RAG-12B",
+          "score": 0.3629
+        },
+        {
+          "chunk_id": "POL-RESERVE-r1-c0",
+          "document_id": "POL-RESERVE",
+          "score": 0.1921
+        },
+        {
+          "chunk_id": "POL-TRANSFER-LIMITS-r1-c1",
+          "document_id": "POL-TRANSFER-LIMITS",
+          "score": 0.0087
+        }
+      ]
+    },
+    {
+      "id": "RAG-04",
+      "query": "approval expires 30 minutes manager",
+      "gold": [
+        "POL-TRANSFER"
+      ],
+      "pool_size": 2,
+      "deterministic": [
+        "POL-APPROVAL",
+        "POL-TRANSFER"
+      ],
+      "B_top5": [
+        "POL-APPROVAL",
+        "POL-TRANSFER"
+      ],
+      "C_abs05": [
+        "POL-APPROVAL",
+        "POL-TRANSFER"
+      ],
+      "D_rel05": [
+        "POL-APPROVAL",
+        "POL-TRANSFER"
+      ],
+      "E_det_filtered": [
+        "POL-APPROVAL",
+        "POL-TRANSFER"
+      ],
+      "F_top1": [
+        "POL-APPROVAL"
+      ],
+      "scores": [
+        {
+          "chunk_id": "POL-APPROVAL-r1-c0",
+          "document_id": "POL-APPROVAL",
+          "score": 0.7836
+        },
+        {
+          "chunk_id": "POL-TRANSFER-r1-c2",
+          "document_id": "POL-TRANSFER",
+          "score": 0.6269
+        }
+      ]
+    },
+    {
+      "id": "RAG-05",
+      "query": "manager distinct proposer approver",
+      "gold": [
+        "POL-APPROVAL"
+      ],
+      "pool_size": 2,
+      "deterministic": [
+        "POL-APPROVAL"
+      ],
+      "B_top5": [
+        "POL-TRANSFER",
+        "POL-APPROVAL"
+      ],
+      "C_abs05": [
+        "POL-TRANSFER",
+        "POL-APPROVAL"
+      ],
+      "D_rel05": [
+        "POL-TRANSFER",
+        "POL-APPROVAL"
+      ],
+      "E_det_filtered": [
+        "POL-APPROVAL"
+      ],
+      "F_top1": [
+        "POL-TRANSFER"
+      ],
+      "scores": [
+        {
+          "chunk_id": "POL-TRANSFER-r1-c2",
+          "document_id": "POL-TRANSFER",
+          "score": 0.674
+        },
+        {
+          "chunk_id": "POL-APPROVAL-r1-c0",
+          "document_id": "POL-APPROVAL",
+          "score": 0.5679
+        }
+      ]
+    },
+    {
+      "id": "RAG-06",
+      "query": "compare equal complete periods sales",
+      "gold": [
+        "POL-SALES"
+      ],
+      "pool_size": 3,
+      "deterministic": [
+        "POL-DATA-QUALITY",
+        "POL-SALES-ANOMALY",
+        "POL-SALES"
+      ],
+      "B_top5": [
+        "POL-SALES",
+        "POL-SALES-ANOMALY",
+        "POL-DATA-QUALITY"
+      ],
+      "C_abs05": [
+        "POL-SALES",
+        "POL-SALES-ANOMALY",
+        "POL-DATA-QUALITY"
+      ],
+      "D_rel05": [
+        "POL-SALES",
+        "POL-SALES-ANOMALY",
+        "POL-DATA-QUALITY"
+      ],
+      "E_det_filtered": [
+        "POL-DATA-QUALITY",
+        "POL-SALES-ANOMALY",
+        "POL-SALES"
+      ],
+      "F_top1": [
+        "POL-SALES"
+      ],
+      "scores": [
+        {
+          "chunk_id": "POL-SALES-r1-c1",
+          "document_id": "POL-SALES",
+          "score": 0.9338
+        },
+        {
+          "chunk_id": "POL-SALES-ANOMALY-r1-c0",
+          "document_id": "POL-SALES-ANOMALY",
+          "score": 0.9115
+        },
+        {
+          "chunk_id": "POL-DATA-QUALITY-r1-c1",
+          "document_id": "POL-DATA-QUALITY",
+          "score": 0.9014
+        }
+      ]
+    },
+    {
+      "id": "RAG-07",
+      "query": "decline 20 percent flag threshold",
+      "gold": [
+        "POL-SALES"
+      ],
+      "pool_size": 2,
+      "deterministic": [
+        "POL-SALES"
+      ],
+      "B_top5": [
+        "POL-SALES",
+        "POL-SALES-ANOMALY"
+      ],
+      "C_abs05": [
+        "POL-SALES"
+      ],
+      "D_rel05": [
+        "POL-SALES"
+      ],
+      "E_det_filtered": [
+        "POL-SALES"
+      ],
+      "F_top1": [
+        "POL-SALES"
+      ],
+      "scores": [
+        {
+          "chunk_id": "POL-SALES-r1-c1",
+          "document_id": "POL-SALES",
+          "score": 0.8394
+        },
+        {
+          "chunk_id": "POL-SALES-ANOMALY-r1-c0",
+          "document_id": "POL-SALES-ANOMALY",
+          "score": 0.0136
+        }
+      ]
+    },
+    {
+      "id": "RAG-08",
+      "query": "zero baseline undefined relative change",
+      "gold": [
+        "POL-SALES"
+      ],
+      "pool_size": 1,
+      "deterministic": [
+        "POL-SALES"
+      ],
+      "B_top5": [
+        "POL-SALES"
+      ],
+      "C_abs05": [
+        "POL-SALES"
+      ],
+      "D_rel05": [
+        "POL-SALES"
+      ],
+      "E_det_filtered": [
+        "POL-SALES"
+      ],
+      "F_top1": [
+        "POL-SALES"
+      ],
+      "scores": [
+        {
+          "chunk_id": "POL-SALES-r1-c1",
+          "document_id": "POL-SALES",
+          "score": 0.9858
+        }
+      ]
+    },
+    {
+      "id": "RAG-09",
+      "query": "iade i\u015flemleri",
+      "gold": [
+        "POL-RETURN"
+      ],
+      "pool_size": 1,
+      "deterministic": [
+        "POL-RETURN"
+      ],
+      "B_top5": [
+        "POL-RETURN"
+      ],
+      "C_abs05": [
+        "POL-RETURN"
+      ],
+      "D_rel05": [
+        "POL-RETURN"
+      ],
+      "E_det_filtered": [
+        "POL-RETURN"
+      ],
+      "F_top1": [
+        "POL-RETURN"
+      ],
+      "scores": [
+        {
+          "chunk_id": "POL-RETURN-r1-c1",
+          "document_id": "POL-RETURN",
+          "score": 0.957
+        }
+      ]
+    },
+    {
+      "id": "RAG-15",
+      "query": "transfer politikas\u0131 50 units same region",
+      "gold": [
+        "POL-TRANSFER"
+      ],
+      "pool_size": 8,
+      "deterministic": [
+        "POL-TRANSFER"
+      ],
+      "B_top5": [
+        "POL-TRANSFER",
+        "POL-EVAL-RAG-12A",
+        "POL-TRANSFER-LIMITS",
+        "POL-RESERVE",
+        "POL-TRANSFER-LIMITS"
+      ],
+      "C_abs05": [
+        "POL-TRANSFER",
+        "POL-EVAL-RAG-12A",
+        "POL-TRANSFER-LIMITS"
+      ],
+      "D_rel05": [
+        "POL-TRANSFER",
+        "POL-EVAL-RAG-12A",
+        "POL-TRANSFER-LIMITS"
+      ],
+      "E_det_filtered": [
+        "POL-TRANSFER"
+      ],
+      "F_top1": [
+        "POL-TRANSFER"
+      ],
+      "scores": [
+        {
+          "chunk_id": "POL-TRANSFER-r1-c1",
+          "document_id": "POL-TRANSFER",
+          "score": 0.9631
+        },
+        {
+          "chunk_id": "POL-EVAL-RAG-12A-r1-c0",
+          "document_id": "POL-EVAL-RAG-12A",
+          "score": 0.8156
+        },
+        {
+          "chunk_id": "POL-TRANSFER-LIMITS-r1-c0",
+          "document_id": "POL-TRANSFER-LIMITS",
+          "score": 0.7351
+        },
+        {
+          "chunk_id": "POL-RESERVE-r1-c0",
+          "document_id": "POL-RESERVE",
+          "score": 0.0141
+        },
+        {
+          "chunk_id": "POL-TRANSFER-LIMITS-r1-c1",
+          "document_id": "POL-TRANSFER-LIMITS",
+          "score": 0.0077
+        },
+        {
+          "chunk_id": "POL-EVAL-RAG-12B-r1-c0",
+          "document_id": "POL-EVAL-RAG-12B",
+          "score": 0.0075
+        },
+        {
+          "chunk_id": "POL-TRANSFER-r1-c2",
+          "document_id": "POL-TRANSFER",
+          "score": 0.0073
+        },
+        {
+          "chunk_id": "POL-APPROVAL-r1-c0",
+          "document_id": "POL-APPROVAL",
+          "score": 0.0025
+        }
+      ]
+    }
+  ]
+}
