@@ -35,17 +35,22 @@ Or `make demo` (bootstrap + up + migrate + seed). Quality gates:
 - UC-03: policy-aware transfer request, manager approval, execution and verification. This creates a request, not a physical stock movement.
 
 ## Stack
-Python 3.13, uv, FastAPI, Pydantic 2, SQLAlchemy 2, Alembic, LangGraph
-(+ Postgres checkpointer), PostgreSQL 18 + pgvector, Celery/Redis,
-Vue 3/TypeScript/Vite, OpenTelemetry/Jaeger, pytest, Ruff, mypy,
-Playwright, GitHub Actions. Exact pins live in `uv.lock`,
-`apps/web/package-lock.json` and digest-pinned Compose images; the dated
-compatibility/license matrix is in [docs/COMPATIBILITY-MATRIX.md](docs/COMPATIBILITY-MATRIX.md).
-OpenAI-compatible adapters included; the deterministic **fake provider is
-the default**. Measured local paths: keyless **Ollama** (default) or
-**vLLM** via Docker/WSL2 (config-only, split generation/embedding
-composition supported) — see [docs/LOCAL-MODELS.md](docs/LOCAL-MODELS.md)
-and the benchmark research in
+
+| Layer | Tech |
+|---|---|
+| Backend | Python 3.13 · FastAPI · Pydantic 2 · SQLAlchemy 2 · Alembic |
+| Agents / RAG | LangGraph (+ Postgres checkpointer) · PostgreSQL 18 + pgvector |
+| Async runtime | Celery · Redis |
+| Frontend | Vue 3 · TypeScript · Vite |
+| Quality / ops | pytest · Ruff · mypy · Playwright · OpenTelemetry/Jaeger · GitHub Actions |
+
+Pins: `uv.lock` (Python), `apps/web/package-lock.json` (web), digest-pinned
+images in `compose.yaml`. Compatibility/licenses:
+[docs/COMPATIBILITY-MATRIX.md](docs/COMPATIBILITY-MATRIX.md).
+
+**Models:** fake provider by default (deterministic, CI-safe).
+Local paths, measured: **Ollama** (default) or **vLLM** (Docker/WSL2,
+config-only) — see [docs/LOCAL-MODELS.md](docs/LOCAL-MODELS.md) and
 [docs/LOCAL-INFERENCE-RESEARCH.md](docs/LOCAL-INFERENCE-RESEARCH.md).
 
 ## Layout
