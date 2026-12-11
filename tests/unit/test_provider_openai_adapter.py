@@ -181,6 +181,64 @@ def test_chat_schema_validation_error_becomes_provider_output_error() -> None:
         )
 
 
+def test_factory_split_generation_openai_embeddings_ollama() -> None:
+    # Issue #49: generation and embeddings compose independently — e.g.
+    # vLLM (OpenAI-compatible) for planning + Ollama nomic for embeddings.
+    from pydantic import SecretStr
+
+    from retailops.config import Settings
+    from retailops.providers.factory import get_embedding_provider, get_provider
+
+    settings = Settings(
+        environment="test",
+        llm_provider="openai",
+        openai_api_key=SecretStr("dummy-local"),
+        openai_base_url="http://127.0.0.1:8002/v1",
+        llm_model="Qwen/Qwen3-8B-AWQ",
+        embedding_provider="ollama",
+    )
+    generation = get_provider(settings)
+    assert generation.provider_name == "openai"
+    assert generation.model == "Qwen/Qwen3-8B-AWQ"
+    embedding = get_embedding_provider(settings)
+    assert embedding.provider_name == "ollama"
+    assert embedding.embedding_model == "nomic-embed-text"
+
+
+def test_factory_embedding_provider_defaults_follow_generation() -> None:
+    from retailops.config import Settings
+    from retailops.providers.factory import get_embedding_provider
+    from retailops.providers.fake import FakeProvider
+
+    assert isinstance(
+        get_embedding_provider(Settings(environment="test")), FakeProvider
+    )
+    ollama_embedding = get_embedding_provider(
+        Settings(environment="test", llm_provider="ollama")
+    )
+    assert ollama_embedding.provider_name == "ollama"
+
+
+def test_default_profile_split_uses_embedding_provider() -> None:
+    from pydantic import SecretStr
+
+    from retailops.config import Settings
+    from retailops.rag.ingestion import default_profile
+
+    split = default_profile(
+        Settings(
+            environment="test",
+            llm_provider="openai",
+            openai_api_key=SecretStr("dummy-local"),
+            embedding_provider="ollama",
+        )
+    )
+    assert split.profile_id == "ollama:nomic-embed-text"
+    assert split.dimensions == 768
+    default = default_profile(Settings(environment="test"))
+    assert default.profile_id == "fake-153"
+
+
 def test_openai_adapter_rate_limit_is_retryable_provider_error() -> None:
     provider = OpenAIProvider(
         client=_StubClient("rate_limit"), model="gpt-test", embedding_model="embed-test"
