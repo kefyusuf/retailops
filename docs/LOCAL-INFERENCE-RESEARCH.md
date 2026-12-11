@@ -242,7 +242,33 @@ only with a stronger judge *and* an authority-aware signal (e.g.
 policy-key precedence), neither of which the frozen corpus supports
 today.
 
-## 7. References
+## 7. Cross-encoder reranker experiment for #41 (also negative, 2026-12-11)
+
+Standard-cascade probe (`scripts/bench_cross_encoder.py`,
+bge-reranker-v2-m3 on vLLM `/rerank`, ~0.02 s/query batch, pool =
+≥2-term matches, temp-free scoring):
+
+| Variant | Precision | Recall |
+|---|---:|---:|
+| A deterministic (production) | 0.667* | 1.0 |
+| B cross-encoder top-5 | 0.429 | 1.0 |
+| C score ≥ 0.5 abs | 0.526 | 1.0 |
+| D score ≥ 0.5 × top | 0.526 | 1.0 |
+| E deterministic filtered @0.5 | 0.667 | 1.0 |
+| F cross-encoder top-1 | 0.700 | 0.7 |
+
+\*Eval DB also holds mutation chunks; frozen clean-corpus A = 0.714.
+
+Tied-case scores confirm the same wall as the LLM judge: RAG-01 gold
+0.987 vs tangential 0.966; RAG-04 tangential *wins* (0.784 vs gold
+0.627); RAG-06 gold 0.934 vs tangential 0.912/0.901. Cross-encoders
+score textual relevance — authority is not in the text. **No reranker
+integrated.** The remaining norm-aligned lever is explicit source
+authority (source-of-record hierarchy): see
+`docs/AUTHORITY-MAP-DRAFT.md` (proposal awaiting owner approval) —
+simulated effect precision 1.00 @ recall 1.0 if approved as written.
+
+## 8. References
 
 - ComputingForGeeks, "Ollama vs vLLM vs llama.cpp: Speed Benchmarked" (2026-10-14; vLLM 0.31 / llama.cpp / Ollama 0.35.1, rented 4090/L40S/5090).
 - S. Rane, "Local LLM engines on an RTX 5070 Ti compared" (2026-11-16; llama.cpp b12441, Ollama 0.40.16, vLLM 0.33.0, SGLang 0.5.23).
