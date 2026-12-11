@@ -34,6 +34,9 @@ Or `make demo` (bootstrap + up + migrate + seed). Quality gates:
 - UC-02: sales decline investigation with evidence and uncertainty.
 - UC-03: policy-aware transfer request, manager approval, execution and verification. This creates a request, not a physical stock movement.
 
+For a side-by-side look at the transfer rules, see the
+[RetailAgent AI planner comparison](docs/TRANSFER-PLANNER-COMPARISON.md).
+
 ## Stack
 
 | Layer | Tech |
