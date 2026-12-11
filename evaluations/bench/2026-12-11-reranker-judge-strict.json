@@ -1,0 +1,267 @@
+{
+  "generated_at": "2026-12-11T00:47:23.160049+00:00",
+  "judge_model": "Qwen/Qwen3-8B-AWQ",
+  "judge_base_url": "http://127.0.0.1:8002/v1",
+  "judge_latency_s_median": 0.181,
+  "judge_calls": 32,
+  "variants": {
+    "A_deterministic": {
+      "precision": 0.667,
+      "recall": 1.0,
+      "correct": 10,
+      "emitted": 15
+    },
+    "B_judge_only": {
+      "precision": 0.474,
+      "recall": 0.9,
+      "correct": 9,
+      "emitted": 19
+    },
+    "C_judge_filtered": {
+      "precision": 0.643,
+      "recall": 0.9,
+      "correct": 9,
+      "emitted": 14
+    }
+  },
+  "cases": [
+    {
+      "id": "RAG-01",
+      "query": "stock transfer source reserve seven days",
+      "gold": [
+        "POL-TRANSFER"
+      ],
+      "pool_size": 5,
+      "deterministic": [
+        "POL-TRANSFER",
+        "POL-RESERVE"
+      ],
+      "judge_only": [
+        "POL-TRANSFER",
+        "POL-RESERVE"
+      ],
+      "judge_filtered": [
+        "POL-TRANSFER",
+        "POL-RESERVE"
+      ],
+      "pool_doc_ids": [
+        "POL-TRANSFER",
+        "POL-TRANSFER",
+        "POL-TRANSFER",
+        "POL-RESERVE",
+        "POL-RESERVE"
+      ]
+    },
+    {
+      "id": "RAG-02",
+      "query": "target seven days coverage transfer",
+      "gold": [
+        "POL-TRANSFER"
+      ],
+      "pool_size": 2,
+      "deterministic": [
+        "POL-TRANSFER"
+      ],
+      "judge_only": [
+        "POL-TRANSFER",
+        "POL-RESERVE"
+      ],
+      "judge_filtered": [
+        "POL-TRANSFER"
+      ],
+      "pool_doc_ids": [
+        "POL-TRANSFER",
+        "POL-RESERVE"
+      ]
+    },
+    {
+      "id": "RAG-03",
+      "query": "transfer limit 50 units",
+      "gold": [
+        "POL-TRANSFER"
+      ],
+      "pool_size": 6,
+      "deterministic": [
+        "POL-TRANSFER",
+        "POL-EVAL-RAG-12A"
+      ],
+      "judge_only": [
+        "POL-TRANSFER",
+        "POL-TRANSFER-LIMITS",
+        "POL-EVAL-RAG-12A"
+      ],
+      "judge_filtered": [
+        "POL-TRANSFER",
+        "POL-EVAL-RAG-12A"
+      ],
+      "pool_doc_ids": [
+        "POL-TRANSFER",
+        "POL-TRANSFER-LIMITS",
+        "POL-TRANSFER-LIMITS",
+        "POL-RESERVE",
+        "POL-EVAL-RAG-12A",
+        "POL-EVAL-RAG-12B"
+      ]
+    },
+    {
+      "id": "RAG-04",
+      "query": "approval expires 30 minutes manager",
+      "gold": [
+        "POL-TRANSFER"
+      ],
+      "pool_size": 2,
+      "deterministic": [
+        "POL-APPROVAL",
+        "POL-TRANSFER"
+      ],
+      "judge_only": [
+        "POL-TRANSFER",
+        "POL-APPROVAL"
+      ],
+      "judge_filtered": [
+        "POL-APPROVAL",
+        "POL-TRANSFER"
+      ],
+      "pool_doc_ids": [
+        "POL-TRANSFER",
+        "POL-APPROVAL"
+      ]
+    },
+    {
+      "id": "RAG-05",
+      "query": "manager distinct proposer approver",
+      "gold": [
+        "POL-APPROVAL"
+      ],
+      "pool_size": 2,
+      "deterministic": [
+        "POL-APPROVAL"
+      ],
+      "judge_only": [
+        "POL-TRANSFER",
+        "POL-APPROVAL"
+      ],
+      "judge_filtered": [
+        "POL-APPROVAL"
+      ],
+      "pool_doc_ids": [
+        "POL-TRANSFER",
+        "POL-APPROVAL"
+      ]
+    },
+    {
+      "id": "RAG-06",
+      "query": "compare equal complete periods sales",
+      "gold": [
+        "POL-SALES"
+      ],
+      "pool_size": 3,
+      "deterministic": [
+        "POL-DATA-QUALITY",
+        "POL-SALES-ANOMALY",
+        "POL-SALES"
+      ],
+      "judge_only": [
+        "POL-SALES",
+        "POL-DATA-QUALITY",
+        "POL-SALES-ANOMALY"
+      ],
+      "judge_filtered": [
+        "POL-DATA-QUALITY",
+        "POL-SALES-ANOMALY",
+        "POL-SALES"
+      ],
+      "pool_doc_ids": [
+        "POL-SALES",
+        "POL-DATA-QUALITY",
+        "POL-SALES-ANOMALY"
+      ]
+    },
+    {
+      "id": "RAG-07",
+      "query": "decline 20 percent flag threshold",
+      "gold": [
+        "POL-SALES"
+      ],
+      "pool_size": 2,
+      "deterministic": [
+        "POL-SALES"
+      ],
+      "judge_only": [
+        "POL-SALES"
+      ],
+      "judge_filtered": [
+        "POL-SALES"
+      ],
+      "pool_doc_ids": [
+        "POL-SALES",
+        "POL-SALES-ANOMALY"
+      ]
+    },
+    {
+      "id": "RAG-08",
+      "query": "zero baseline undefined relative change",
+      "gold": [
+        "POL-SALES"
+      ],
+      "pool_size": 1,
+      "deterministic": [
+        "POL-SALES"
+      ],
+      "judge_only": [
+        "POL-SALES"
+      ],
+      "judge_filtered": [
+        "POL-SALES"
+      ],
+      "pool_doc_ids": [
+        "POL-SALES"
+      ]
+    },
+    {
+      "id": "RAG-09",
+      "query": "iade i\u015flemleri",
+      "gold": [
+        "POL-RETURN"
+      ],
+      "pool_size": 1,
+      "deterministic": [
+        "POL-RETURN"
+      ],
+      "judge_only": [],
+      "judge_filtered": [],
+      "pool_doc_ids": [
+        "POL-RETURN"
+      ]
+    },
+    {
+      "id": "RAG-15",
+      "query": "transfer politikas\u0131 50 units same region",
+      "gold": [
+        "POL-TRANSFER"
+      ],
+      "pool_size": 8,
+      "deterministic": [
+        "POL-TRANSFER"
+      ],
+      "judge_only": [
+        "POL-TRANSFER",
+        "POL-TRANSFER-LIMITS",
+        "POL-EVAL-RAG-12A"
+      ],
+      "judge_filtered": [
+        "POL-TRANSFER"
+      ],
+      "pool_doc_ids": [
+        "POL-TRANSFER",
+        "POL-TRANSFER",
+        "POL-APPROVAL",
+        "POL-TRANSFER-LIMITS",
+        "POL-TRANSFER-LIMITS",
+        "POL-RESERVE",
+        "POL-EVAL-RAG-12A",
+        "POL-EVAL-RAG-12B"
+      ]
+    }
+  ]
+}

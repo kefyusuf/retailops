@@ -212,7 +212,37 @@ Re-run waves on every engine/model upgrade; versions in this space move
 monthly and yesterday's numbers expire (all bench JSONs are committed
 under `evaluations/bench/`).
 
-## 6. References
+## 6. Reranker experiment for #41 (negative result, 2026-12-11)
+
+Offline judge study (`scripts/bench_reranker.py`, Qwen3-8B-AWQ on vLLM,
+~0.18 s/judgment, pool = chunks matching ≥2 query terms, 10 rag queries):
+
+| Variant | Precision | Recall |
+|---|---:|---:|
+| A deterministic (production selection) | 0.667* | 1.0 |
+| B judge-only (standard prompt) | 0.444 | 1.0 |
+| C judge-filtered deterministic | 0.667 | 1.0 |
+| C′ strict-prompt judge-filtered | 0.643 | 0.9 |
+
+\*0.667 here vs frozen-eval 0.714: the eval DB also contains the
+RAG-11..14 mutation chunks (POL-EVAL-*), one of which enters RAG-03's
+deterministic set. Frozen corpus numbers remain 10/14 = 0.714.
+
+Reading: the judge marks the tangential chunks in tied cases
+(RAG-01 POL-RESERVE, RAG-04 POL-APPROVAL, RAG-06 POL-DATA-QUALITY /
+POL-SALES-ANOMALY) relevant=true under both prompts — defensibly,
+since those excerpts *do* state related rules. Gold in this corpus is
+defined by document authority (the canonical policy), not by textual
+relevance, so a relevance judge cannot recover it; the strict prompt
+only trades tangential false-positives for losing the Turkish gold
+chunk (RAG-09, recall 0.9). **No reranker was integrated**: the
+deterministic selection (0.714 @ recall 1.0) remains the production
+path, and the ≥0.95 gate stays an explicit residual on #41. Revisit
+only with a stronger judge *and* an authority-aware signal (e.g.
+policy-key precedence), neither of which the frozen corpus supports
+today.
+
+## 7. References
 
 - ComputingForGeeks, "Ollama vs vLLM vs llama.cpp: Speed Benchmarked" (2026-10-14; vLLM 0.31 / llama.cpp / Ollama 0.35.1, rented 4090/L40S/5090).
 - S. Rane, "Local LLM engines on an RTX 5070 Ti compared" (2026-11-16; llama.cpp b12441, Ollama 0.40.16, vLLM 0.33.0, SGLang 0.5.23).
