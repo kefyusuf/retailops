@@ -3,6 +3,8 @@ A production-oriented reference implementation for governed, observable, evaluat
 
 **Status:** Release candidate **v0.1.0-rc.1** (2026-12-09) — all 21 work
 units (M0–M6) implemented and VERIFIED with evidence in `planning/`.
+`main` has since merged post-RC follow-ups (local-inference waves, split
+provider composition, source-authority citations; see RELEASE.md).
 Loopback demo only; not a production-certified system and not a representation
 of any real retailer's internal infrastructure. See [RELEASE.md](docs/RELEASE.md)
 for the measured quality gates (all deterministic gates PASS,
@@ -40,18 +42,20 @@ Playwright, GitHub Actions. Exact pins live in `uv.lock`,
 `apps/web/package-lock.json` and digest-pinned Compose images; the dated
 compatibility/license matrix is in [docs/COMPATIBILITY-MATRIX.md](docs/COMPATIBILITY-MATRIX.md).
 OpenAI-compatible adapters included; the deterministic **fake provider is
-the default**. The measured local path is a keyless **Ollama** server
-(local models, synthetic data, bounded opt-in evaluation) — see
-[docs/LOCAL-MODELS.md](docs/LOCAL-MODELS.md).
+the default**. Measured local paths: keyless **Ollama** (default) or
+**vLLM** via Docker/WSL2 (config-only, split generation/embedding
+composition supported) — see [docs/LOCAL-MODELS.md](docs/LOCAL-MODELS.md)
+and the benchmark research in
+[docs/LOCAL-INFERENCE-RESEARCH.md](docs/LOCAL-INFERENCE-RESEARCH.md).
 
 ## Layout
 - `apps/api/src/retailops/`: domain, application, agents, orchestration-adjacent tools, RAG, policies, providers, infrastructure, API.
 - `apps/mock_erp/`: separate mock ERP fixture service (own database).
 - `apps/web/`: Vue operational frontend (six screens + login).
-- `migrations/`: Alembic chain 0001–0008 (incl. LangGraph checkpoint tables).
-- `docs/`: PRD, architecture, ADRs, contracts, threat model, release notes.
+- `migrations/`: Alembic chain 0001–0009 (incl. LangGraph checkpoint tables, document authority).
+- `docs/`: PRD, architecture, ADRs, contracts, threat model, local-model and authority docs, release notes.
 - `fixtures/`: deterministic seed dataset (retail + 17 policy documents).
-- `evaluations/`: executable 60-case harness + measured reports under `reports/`.
+- `evaluations/`: executable 60-case harness, measured reports under `reports/`, inference benchmarks under `bench/`.
 - `planning/`: work-unit ledger (all VERIFIED) and per-unit evidence records.
 - `infra/`: Docker/nginx/OTel-collector config. `compose.yaml`, `Makefile`, `.github/workflows/ci.yml`.
 
