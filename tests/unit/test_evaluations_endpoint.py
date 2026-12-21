@@ -35,3 +35,36 @@ def test_load_latest_report_picks_newest_and_extracts_subset(tmp_path) -> None:
 
 def test_load_latest_report_none_when_empty(tmp_path) -> None:
     assert load_latest_report(tmp_path) is None
+
+
+def test_load_latest_report_orders_same_day_reports_by_generation_time(
+    tmp_path,
+) -> None:
+    # Directory suffixes do not follow time: "mixed" sorts after "authority".
+    for name, generated_at in (
+        ("2026-12-11-authority", "2026-12-11T01:24:51+00:00"),
+        ("2026-12-11-mixed", "2026-12-11T00:40:03+00:00"),
+    ):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "report.json").write_text(
+            json.dumps({"generated_at": generated_at, "gates": []}), encoding="utf-8"
+        )
+
+    result = load_latest_report(tmp_path)
+
+    assert result is not None
+    assert result["report_date"] == "2026-12-11-authority"
+
+
+def test_load_latest_report_skips_unreadable_reports(tmp_path) -> None:
+    for name, content in (
+        ("2026-12-09", json.dumps({"generated_at": "2026-12-09T00:00:00+00:00"})),
+        ("2026-12-10", "{not json"),
+    ):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "report.json").write_text(content, encoding="utf-8")
+
+    result = load_latest_report(tmp_path)
+
+    assert result is not None
+    assert result["report_date"] == "2026-12-09"

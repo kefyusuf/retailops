@@ -39,3 +39,10 @@ def test_all_work_units_verified_with_evidence_files() -> None:
         assert unit["evidence"], unit["id"]
         for rel in unit["evidence"]:
             assert (ROOT / rel).is_file(), rel
+
+
+def test_api_image_ships_the_evaluation_reports() -> None:
+    # GET /evaluations reads them from the image; without the copy the
+    # Evaluations screen is empty in the Compose demo.
+    dockerfile = (ROOT / "apps" / "api" / "Dockerfile").read_text(encoding="utf-8")
+    assert "COPY evaluations/reports ./evaluations/reports" in dockerfile
