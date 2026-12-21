@@ -86,3 +86,11 @@ test("runs SSE reconnects after a dropped connection without duplicates", async 
     .poll(async () => page.getByText("RUN_STARTED").count(), { timeout: 30_000 })
     .toBe(1);
 });
+
+test("evaluations screen shows the measured quality gates", async ({ page }) => {
+  // manager-ist: the flows above already use the analyst login allowance (5/min).
+  await login(page, "manager-ist");
+  await page.getByRole("link", { name: "Evaluations" }).click();
+  const citation = page.getByRole("row").filter({ hasText: "citation_correctness" });
+  await expect(citation).toContainText("PASS");
+});

@@ -18,17 +18,28 @@ from retailops.application.principal import Principal
 router = APIRouter(tags=["evaluations"])
 
 
-def load_latest_report(report_dir: Path) -> dict[str, Any] | None:
-    candidates = sorted(report_dir.glob("*/report.json"), key=lambda p: p.parent.name)
-    if not candidates:
-        return None
-    latest = candidates[-1]
+def _read_report(path: Path) -> dict[str, Any] | None:
     try:
-        raw = json.loads(latest.read_text(encoding="utf-8"))
+        raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    if not isinstance(raw, dict):
+    return raw if isinstance(raw, dict) else None
+
+
+def load_latest_report(report_dir: Path) -> dict[str, Any] | None:
+    reports = [
+        (path, raw)
+        for path in report_dir.glob("*/report.json")
+        if (raw := _read_report(path)) is not None
+    ]
+    if not reports:
         return None
+    # Several reports can share a date, and their directory suffixes do not
+    # follow time, so the UTC generation timestamp decides.
+    latest, raw = max(
+        reports,
+        key=lambda item: (str(item[1].get("generated_at") or ""), item[0].parent.name),
+    )
     fake = raw.get("fake") if isinstance(raw.get("fake"), dict) else {}
     return {
         "report_date": latest.parent.name,
