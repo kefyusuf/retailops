@@ -11,7 +11,7 @@ import time
 import uuid
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -24,8 +24,18 @@ from retailops.api.problems import ApiProblem
 from retailops.application.cancellation import CancellationError, cancel_run
 from retailops.application.canonical import digest_payload
 from retailops.application.dispatch import create_dispatch_for_run, publish_dispatch
+from retailops.application.findings import (
+    FINDING_SOURCE_TYPE,
+    latest_findings,
+    project_finding,
+)
 from retailops.application.principal import Principal
-from retailops.infrastructure.app_models import RunEventRow, RunRow
+from retailops.infrastructure.app_models import (
+    EvidenceRow,
+    ProposalRow,
+    RunEventRow,
+    RunRow,
+)
 
 router = APIRouter(tags=["runs"])
 
@@ -47,6 +57,42 @@ class RunResponse(BaseModel):
     created_at: datetime
 
 
+class FindingResponse(BaseModel):
+    evidence_id: str
+    type: str
+    # True when the finding carries an interpretation that is not established.
+    hypothesis: bool
+    data: dict[str, Any]
+
+
+class ProposalRef(BaseModel):
+    proposal_id: str
+    status: str
+
+
+class RunDetailResponse(RunResponse):
+    outcome: str | None
+    findings: list[FindingResponse]
+    proposals: list[ProposalRef]
+
+
+class EvidenceResponse(BaseModel):
+    evidence_id: str
+    run_id: str
+    source_type: str
+    source_id: str
+    observed_at: datetime
+    # Digest of the stored record, not of the sanitized payload below.
+    content_sha256: str
+    scope: list[str]
+    locator: str | None
+    payload: dict[str, Any]
+
+
+class EvidenceListResponse(BaseModel):
+    items: list[EvidenceResponse]
+
+
 class RunListResponse(BaseModel):
     items: list[RunResponse]
     next_cursor: str | None
@@ -58,6 +104,38 @@ def _to_response(row: RunRow) -> RunResponse:
         status=row.status,
         request_digest=row.request_digest,
         created_at=row.created_at,
+    )
+
+
+def _readable_run(session: Session, run_id: str, principal: Principal) -> RunRow:
+    row = session.get(RunRow, run_id)
+    if row is None or (not principal.is_admin and row.actor_id != principal.user_id):
+        raise ApiProblem(404, "NOT_FOUND", "Not Found", "run not found")
+    return row
+
+
+def _evidence_rows(session: Session, run_id: str) -> list[EvidenceRow]:
+    return list(
+        session.scalars(
+            select(EvidenceRow)
+            .where(EvidenceRow.run_id == run_id)
+            .order_by(EvidenceRow.observed_at, EvidenceRow.evidence_id)
+        ).all()
+    )
+
+
+def _in_scope(row: EvidenceRow, principal: Principal) -> bool:
+    """Regions are reloaded per request, so a lost region hides old records."""
+    return all(principal.allows_region(region) for region in row.scope)
+
+
+def _to_finding(row: EvidenceRow) -> FindingResponse:
+    data = project_finding(row.payload)
+    return FindingResponse(
+        evidence_id=row.evidence_id,
+        type=data.pop("type"),
+        hypothesis=data.get("causal_claim") is False,
+        data=data,
     )
 
 
@@ -195,16 +273,61 @@ def list_runs(
     )
 
 
-@router.get("/runs/{run_id}", response_model=RunResponse)
+@router.get("/runs/{run_id}", response_model=RunDetailResponse)
 def get_run(
     run_id: str,
     principal: Annotated[Principal, Depends(get_principal)],
     session: Annotated[Session, Depends(get_session)],
-) -> RunResponse:
-    row = session.get(RunRow, run_id)
-    if row is None or (not principal.is_admin and row.actor_id != principal.user_id):
-        raise ApiProblem(404, "NOT_FOUND", "Not Found", "run not found")
-    return _to_response(row)
+) -> RunDetailResponse:
+    row = _readable_run(session, run_id, principal)
+    proposals = session.scalars(
+        select(ProposalRow)
+        .where(ProposalRow.run_id == run_id)
+        .order_by(ProposalRow.created_at.desc(), ProposalRow.proposal_id)
+    ).all()
+    return RunDetailResponse(
+        **_to_response(row).model_dump(),
+        outcome=row.outcome,
+        findings=[
+            _to_finding(record)
+            for record in latest_findings(_evidence_rows(session, run_id))
+            if _in_scope(record, principal)
+        ],
+        proposals=[
+            ProposalRef(proposal_id=p.proposal_id, status=p.status) for p in proposals
+        ],
+    )
+
+
+@router.get("/runs/{run_id}/evidence", response_model=EvidenceListResponse)
+def get_run_evidence(
+    run_id: str,
+    principal: Annotated[Principal, Depends(get_principal)],
+    session: Annotated[Session, Depends(get_session)],
+) -> EvidenceListResponse:
+    """Every stored record of the run, oldest first, with sanitized payloads."""
+    _readable_run(session, run_id, principal)
+    return EvidenceListResponse(
+        items=[
+            EvidenceResponse(
+                evidence_id=record.evidence_id,
+                run_id=record.run_id,
+                source_type=record.source_type,
+                source_id=record.source_id,
+                observed_at=record.observed_at,
+                content_sha256=record.content_sha256,
+                scope=record.scope,
+                locator=record.locator,
+                payload=(
+                    project_finding(record.payload)
+                    if record.source_type == FINDING_SOURCE_TYPE
+                    else {}
+                ),
+            )
+            for record in _evidence_rows(session, run_id)
+            if _in_scope(record, principal)
+        ]
+    )
 
 
 @router.get("/runs/{run_id}/events")
@@ -221,9 +344,7 @@ def stream_run_events(
     Events replay from `cursor` (sequence), then the stream polls until the run
     is terminal and no events remain.
     """
-    row = session.get(RunRow, run_id)
-    if row is None or (not principal.is_admin and row.actor_id != principal.user_id):
-        raise ApiProblem(404, "NOT_FOUND", "Not Found", "run not found")
+    _readable_run(session, run_id, principal)
 
     factory = request.app.state.session_factory
     poll_seconds = float(request.app.state.sse_poll_seconds)
