@@ -1,10 +1,9 @@
 # RetailOps AI
 A production-oriented reference implementation for governed, observable, evaluation-driven multi-agent retail operations.
 
-**Status:** Release candidate **v0.1.0-rc.1** (2026-12-09) — all 21 work
-units (M0–M6) implemented and VERIFIED with evidence in `planning/`.
-`main` has since merged post-RC follow-ups (local-inference waves, split
-provider composition, source-authority citations; see RELEASE.md).
+**Status:** **v0.1.0** — all 21 work units (M0–M6) implemented and VERIFIED
+with evidence in `planning/`. See [RELEASE.md](docs/RELEASE.md) for the changes
+since the release candidate and the known risks.
 Loopback demo only; not a production-certified system and not a representation
 of any real retailer's internal infrastructure. See [RELEASE.md](docs/RELEASE.md)
 for the measured quality gates (all deterministic gates PASS,
