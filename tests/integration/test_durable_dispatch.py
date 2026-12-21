@@ -14,6 +14,7 @@ from retailops.application.dispatch import (
     claim_dispatch,
     create_dispatch_for_run,
     reconcile_dispatches,
+    record_evidence,
     renew_dispatch_lease,
 )
 from retailops.application.planning import Planner
@@ -25,6 +26,7 @@ from retailops.infrastructure.app_models import (
     AppBase,
     DispatchJobRow,
     EvidenceRow,
+    ProposalRow,
     RunEventRow,
     RunRow,
 )
@@ -398,3 +400,142 @@ def test_sse_replay_and_scope(db) -> None:
         f"/runs/{run_id}/events", headers={"Authorization": f"Bearer {other_token}"}
     )
     assert denied.status_code == 404
+
+
+def _login(client: TestClient, user_id: str) -> dict[str, str]:
+    token = client.post(
+        "/auth/token", json={"user_id": user_id, "password": PASSWORD}
+    ).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _finding(
+    session: Session,
+    run_id: str,
+    payload: dict,
+    *,
+    observed_at: datetime = NOW,
+    scope: tuple[str, ...] = ("IST",),
+) -> str:
+    return record_evidence(
+        session,
+        run_id=run_id,
+        source_type="agent_finding",
+        source_id=payload["type"],
+        payload=payload,
+        scope=list(scope),
+        observed_at=observed_at,
+    ).evidence_id
+
+
+def _risk(units: int) -> dict:
+    return {"type": "inventory_risk", "store_id": "IST-001", "available_units": units}
+
+
+def test_completed_run_returns_findings_and_evidence(db) -> None:
+    with db() as session:
+        run_id = _make_run(session)
+        job_id = (
+            session.scalars(
+                select(DispatchJobRow).where(DispatchJobRow.run_id == run_id)
+            )
+            .one()
+            .job_id
+        )
+    run_dispatch_once(
+        db, job_id=job_id, worker_id="w", graph_factory=_graph_factory, now=NOW
+    )
+    client = TestClient(
+        create_app(_settings(), session_factory=db, publish_dispatch=False)
+    )
+    headers = _login(client, "analyst-ist")
+
+    detail = client.get(f"/runs/{run_id}", headers=headers).json()
+    assert detail["outcome"] == "completed"
+    assert detail["proposals"] == []
+    [finding] = detail["findings"]
+    assert finding["type"] == "inventory_risk"
+    assert finding["hypothesis"] is False
+    # 2 units at 4 units/day.
+    assert finding["data"]["coverage_days"] == "1/2"
+
+    response = client.get(f"/runs/{run_id}/evidence", headers=headers)
+    assert response.status_code == 200
+    [record] = response.json()["items"]
+    # The reference in the finding resolves to a stored record of the same run.
+    assert record["evidence_id"] == finding["evidence_id"]
+    assert record["run_id"] == run_id
+    assert record["scope"] == ["IST"]
+    assert record["payload"]["coverage_days"] == "1/2"
+
+    ank = _login(client, "analyst-ank")
+    assert client.get(f"/runs/{run_id}/evidence", headers=ank).status_code == 404
+    assert client.get("/runs/run_missing/evidence", headers=ank).status_code == 404
+    assert client.get(f"/runs/{run_id}/evidence").status_code == 401
+
+
+def test_run_detail_uses_latest_pass_and_evidence_keeps_all(db) -> None:
+    later = NOW + timedelta(minutes=5)
+    with db() as session:
+        run_id = _make_run(session)
+        first = _finding(session, run_id, _risk(2))
+        decline = _finding(
+            session,
+            run_id,
+            {"type": "sales_decline", "causal_claim": False},
+            observed_at=later,
+        )
+        second = _finding(session, run_id, _risk(3), observed_at=later)
+        session.add(
+            ProposalRow(
+                proposal_id="prop_65",
+                run_id=run_id,
+                proposer_id="analyst-ist",
+                payload={},
+                payload_hash="a" * 64,
+                policy_version="v1",
+                status="EXECUTED",
+                expires_at=later,
+            )
+        )
+        session.commit()
+    client = TestClient(
+        create_app(_settings(), session_factory=db, publish_dispatch=False)
+    )
+    headers = _login(client, "analyst-ist")
+
+    detail = client.get(f"/runs/{run_id}", headers=headers).json()
+    assert [f["evidence_id"] for f in detail["findings"]] == [second, decline]
+    assert [f["hypothesis"] for f in detail["findings"]] == [False, True]
+    assert detail["proposals"] == [{"proposal_id": "prop_65", "status": "EXECUTED"}]
+
+    items = client.get(f"/runs/{run_id}/evidence", headers=headers).json()["items"]
+    assert items[0]["evidence_id"] == first
+    assert {i["evidence_id"] for i in items} == {first, second, decline}
+
+
+def test_evidence_hides_provider_text_and_lost_scope(db) -> None:
+    with db() as session:
+        run_id = _make_run(session)
+        _finding(
+            session,
+            run_id,
+            {
+                "type": "error",
+                "code": "PLANNER_FAILED",
+                "detail": "RAW PROVIDER OUTPUT sk-abcdefghijklmnop",
+            },
+        )
+        _finding(session, run_id, _risk(77), scope=("ANK", "IST"))
+        session.commit()
+    client = TestClient(
+        create_app(_settings(), session_factory=db, publish_dispatch=False)
+    )
+    owner, admin = _login(client, "analyst-ist"), _login(client, "admin")
+    for path in (f"/runs/{run_id}", f"/runs/{run_id}/evidence"):
+        body = client.get(path, headers=owner).text
+        assert "PLANNER_FAILED" in body
+        assert "RAW PROVIDER" not in body and "sk-abc" not in body
+        # The record also covers ANK, which the owner may not read (any more).
+        assert "inventory_risk" not in body
+        assert "inventory_risk" in client.get(path, headers=admin).text
