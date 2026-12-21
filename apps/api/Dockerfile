@@ -19,6 +19,7 @@ RUN python -m pip uninstall -y setuptools wheel pip
 WORKDIR /app
 COPY --from=builder /app /app
 COPY fixtures ./fixtures
+COPY evaluations/reports ./evaluations/reports
 RUN chown -R appuser:appuser /app
 
 ENV PYTHONUNBUFFERED=1 PATH=/app/.venv/bin:$PATH
