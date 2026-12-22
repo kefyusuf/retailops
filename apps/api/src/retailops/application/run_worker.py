@@ -286,17 +286,17 @@ def run_dispatch_once(
             return DispatchResult("STALE_LEASE", run_id=run_id, outcome=outcome.outcome)
 
         scope = record_scope(principal)
-        for record in outcome.evidence_records:
+        for result in outcome.evidence_records:
             record_evidence(
                 session,
                 run_id=run_id,
-                evidence_id=record["evidence_id"],
-                source_type=record["source_type"],
-                source_id=record["source_id"],
-                locator=record["locator"],
-                payload=record["payload"],
+                evidence_id=result["evidence_id"],
+                source_type=result["source_type"],
+                source_id=result["source_id"],
+                locator=result["locator"],
+                payload=result["payload"],
                 scope=scope,
-                observed_at=datetime.fromisoformat(record["observed_at"]),
+                observed_at=datetime.fromisoformat(result["observed_at"]),
             )
         for finding in outcome.findings:
             record_evidence(
