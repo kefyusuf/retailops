@@ -46,7 +46,7 @@ measured on Ollama, the Responses surface did not enforce the plan schema
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `RETAILOPS_LLM_PROVIDER` | `fake` | `fake` \| `ollama` \| `openai` |
+| `RETAILOPS_LLM_PROVIDER` | `fake` | `fake` \| `ollama` \| `openai` \| `deepseek` ([hosted](DEEPSEEK.md)) |
 | `RETAILOPS_OLLAMA_BASE_URL` | `http://127.0.0.1:11434/v1` | OpenAI-compatible base URL of the local server |
 | `RETAILOPS_OLLAMA_MODEL` | `qwen3:8b` | generation model |
 | `RETAILOPS_OLLAMA_EMBEDDING_MODEL` | `nomic-embed-text` | embedding model |

@@ -60,6 +60,7 @@ images in `compose.yaml`. Compatibility/licenses:
 Local paths, measured: **Ollama** (default) or **vLLM** (Docker/WSL2,
 config-only) — see [docs/LOCAL-MODELS.md](docs/LOCAL-MODELS.md) and
 [docs/LOCAL-INFERENCE-RESEARCH.md](docs/LOCAL-INFERENCE-RESEARCH.md).
+Hosted and opt-in: **DeepSeek** — see [docs/DEEPSEEK.md](docs/DEEPSEEK.md).
 
 ## Layout
 - `apps/api/src/retailops/`: domain, application, agents, orchestration-adjacent tools, RAG, policies, providers, infrastructure, API.
