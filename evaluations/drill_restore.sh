@@ -26,13 +26,7 @@ docker compose exec -T postgres pg_dump -U retailops -d retailops > "$TMP/app.sq
 docker compose exec -T postgres pg_dump -U retailops -d mock_erp > "$TMP/mock_erp.sql"
 
 docker compose down -v
-docker compose up -d postgres
-for _ in $(seq 1 30); do
-  if [ "$(docker inspect --format '{{.State.Health.Status}}' retailops-postgres-1 2>/dev/null || true)" = "healthy" ]; then
-    break
-  fi
-  sleep 2
-done
+docker compose up -d --wait postgres
 # The entrypoint runs a temporary init server first; wait until the real
 # server is stable so restore connections are not terminated by its shutdown.
 sleep 5
