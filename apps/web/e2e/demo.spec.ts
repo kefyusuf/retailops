@@ -107,6 +107,10 @@ test("UC-01 and UC-02 findings are readable on the Runs screen", async ({ page }
   await createRun(page, "Inventory risk for SKU-1042 at IST-001");
   await expect(findings).toContainText("0.5 days", { timeout: 180_000 });
   await expect(findings).not.toContainText("Hypothesis");
+  // The numbers can be traced to the stored tool result.
+  const stock = findings.locator("details", { hasText: "Stock query" });
+  await stock.locator("summary").click();
+  await expect(stock).toContainText('"available_units": 2');
 
   await createRun(page, "Sales decline investigation for SKU-1042 at IST-001");
   await expect(findings).toContainText("-50%", { timeout: 180_000 });

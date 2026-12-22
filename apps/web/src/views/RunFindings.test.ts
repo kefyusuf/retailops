@@ -1,15 +1,19 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 
-import type { Finding } from "../api/client";
+import type { EvidenceRecord, Finding } from "../api/client";
 import RunFindings from "./RunFindings.vue";
 
 function finding(type: string, data: Record<string, unknown>, hypothesis = false): Finding {
-  return { evidence_id: `ev_${type}`, type, hypothesis, data };
+  return { evidence_id: `ev_${type}`, type, hypothesis, data, evidence_ids: [] };
 }
 
-function render(findings: Finding[]) {
-  return mount(RunFindings, { props: { findings, status: "COMPLETED" } });
+function record(id: string, sourceId: string, payload: Record<string, unknown>): EvidenceRecord {
+  return { evidence_id: id, source_type: "tool", source_id: sourceId, observed_at: "2026-12-09T12:00:00Z", payload };
+}
+
+function render(findings: Finding[], evidence: EvidenceRecord[] = []) {
+  return mount(RunFindings, { props: { findings, evidence, status: "COMPLETED" } });
 }
 
 describe("RunFindings", () => {
@@ -78,6 +82,32 @@ describe("RunFindings", () => {
     ]).text();
     expect(text).toContain("change could not be calculated");
     expect(text).toContain("incomplete");
+  });
+
+  it("lists the tool results behind a finding", () => {
+    const wrapper = render(
+      [{ ...finding("new_kind", {}), evidence_ids: ["ev_stock", "ev_failed"] }],
+      [
+        record("ev_stock", "get_store_inventory", {
+          result_code: "OK",
+          data_as_of: "2026-12-07T09:00:00Z",
+          arguments: { sku: "SKU-1042" },
+          result: { rows: [{ available_units: 2 }] },
+        }),
+        record("ev_failed", "get_sales_metrics", { result_code: "TIMEOUT", data_as_of: null, result: null }),
+        record("ev_other", "get_order_status", { result_code: "OK" }),
+      ],
+    );
+    const sources = wrapper.findAll("details");
+    expect(sources).toHaveLength(2);
+    expect(sources[0]!.get("summary").text()).toBe("Stock query, data as of 2026-12-07");
+    expect(sources[0]!.text()).toContain('"available_units": 2');
+    expect(sources[0]!.text()).toContain("ev_stock");
+    expect(sources[1]!.get("summary").text()).toBe("Sales query, failed (TIMEOUT)");
+  });
+
+  it("shows no sources when a finding has none", () => {
+    expect(render([finding("error", { code: "PLANNER_FAILED" })]).find("details").exists()).toBe(false);
   });
 
   it("says so when a finished run has no findings", () => {
