@@ -215,10 +215,12 @@ stays as the historical record. Since then:
    row, gateway allowlist, and approval gate. Stress: deterministic tools
    own the numbers; the model only plans/routes.
 2. **Inventory risk (2 min)** — Workspace: “Inventory risk for SKU-1042 at
-   IST-001” → Runs shows PENDING → COMPLETED with coverage 0.5d finding and
-   streamed events; open Jaeger trace (telemetry profile).
-3. **Sales decline (2 min)** — “Sales decline investigation…” → −50%
-   finding phrased as hypothesis, never causation.
+   IST-001” → Runs shows PENDING → COMPLETED with streamed events. The
+   coverage finding is stored as evidence, not shown on screen (command below);
+   open Jaeger trace (telemetry profile).
+3. **Sales decline (2 min)** — “Sales decline investigation…” →
+   COMPLETED. The stored finding is a decline phrased as a hypothesis, never
+   causation (command below).
 4. **Transfer approval (2 min)** — “Transfer SKU-1042 from IST-002 to
    IST-001” → WAITING_FOR_APPROVAL; switch to manager-ist, Approvals →
    Approve (digest-bound) → run COMPLETED; show the single OPEN request in
@@ -234,14 +236,26 @@ stays as the historical record. Since then:
 Sign-in is limited to 5 attempts per user per minute, successful ones included,
 so avoid switching users repeatedly during the demo.
 
+Findings behind steps 2 and 3 (the UI does not show them yet, #65):
+
+```bash
+docker compose exec -T postgres psql -U retailops -d retailops -c "select run_id, source_id, jsonb_pretty(payload) from evidence_records where source_type = 'agent_finding' order by observed_at desc limit 5"
+```
+
+## Known gaps in v0.1.0
+
+- Run findings and evidence are stored but not shown: no API endpoint or web
+  screen returns them, so the UI shows only the run status and events (#65).
+- The event stream of a rejected or cancelled run stays open until the client
+  disconnects (#66).
+- Other API contract gaps are listed in `docs/specifications/API-CONTRACT.md`.
+
 ## Limitations (by design — not oversights)
 
 - Loopback demo only: no TLS, external IdP/SSO, hardened secrets, HA/SLA,
   or production data. Demo credentials are placeholders in `.env.example`.
 - Fake provider is the default. Live quality is measured only for a bounded
   local subset (12 cases, 1 repeat); metered-API quality is unmeasured (BLOCKED).
-- The API is served at the root path. The `/api/v1` prefix in
-  `docs/specifications/API-CONTRACT.md` is not implemented.
 - Single-node Compose; in-process auth rate limiter; reconciler is a
   function invoked by tests/ops steps, not a long-running daemon.
 - PDF ingestion is not implemented (text/Markdown only, 2 MiB bound);
