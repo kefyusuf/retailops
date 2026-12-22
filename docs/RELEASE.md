@@ -1,6 +1,6 @@
-# Release v0.1.0 — RetailOps AI
+# Release v0.1.1 — RetailOps AI
 
-First release of a governed, observable, evaluation-driven multi-agent
+Patch release of a governed, observable, evaluation-driven multi-agent
 retail-operations reference implementation. **Demo scope:** loopback-only
 Compose stack, synthetic data, fake provider by default. This is not a
 production-certified system and makes no claim about any real retailer's
@@ -184,10 +184,20 @@ match after dump → fresh volume → restore).
   deterministic suite passes with orjson calls blocked. CI ignores these four
   IDs only. Keep LangSmith tracing (`LANGSMITH_TRACING`) off until a fixed
   release exists, because it would bring orjson into use.
-- **Load smoke and restore drill were not repeated for v0.1.0.** The figures
+- **Load smoke and restore drill were not repeated for v0.1.0 or v0.1.1.** The figures
   above are from the 2026-12-09 release candidate.
 
-### Changes since v0.1.0-rc.1
+### Changes since v0.1.0
+
+- The Runs screen shows the findings of a run, and `GET /runs/{id}` and
+  `GET /runs/{id}/evidence` return them. v0.1.0 stores findings but does not
+  show them on any screen or endpoint (#65).
+- The security policy, the API contract and the demo script match the actual
+  behavior (#67).
+
+There is no database migration in this release.
+
+### Changes from v0.1.0-rc.1 to v0.1.0
 
 The `v0.1.0-rc.1` tag (2026-12-09, RC_GO_WITH_RESERVATIONS) is unchanged and
 stays as the historical record. Since then:
@@ -236,17 +246,11 @@ stays as the historical record. Since then:
 Sign-in is limited to 5 attempts per user per minute, successful ones included,
 so avoid switching users repeatedly during the demo.
 
-The v0.1.0 tag does not show findings on screen (#65). There, print the stored
-findings for steps 2 and 3 instead:
+## Known gaps in v0.1.1
 
-```bash
-docker compose exec -T postgres psql -U retailops -d retailops -c "select run_id, source_id, jsonb_pretty(payload) from evidence_records where source_type = 'agent_finding' order by observed_at desc limit 5"
-```
-
-## Known gaps in v0.1.0
-
-- Run findings and evidence are stored but not shown: no API endpoint or web
-  screen returns them, so the UI shows only the run status and events. Fixed after v0.1.0 (#65).
+- The tool results behind a finding (stock and sales queries) are not stored,
+  so a finding cannot be traced to them, and stored evidence records do not
+  match `contracts/schemas/evidence.schema.json` (#68).
 - The event stream of a rejected or cancelled run stays open until the client
   disconnects (#66).
 - Other API contract gaps are listed in `docs/specifications/API-CONTRACT.md`.

@@ -44,7 +44,7 @@ def create_app(
     rate_limiter: Any = None,
 ) -> FastAPI:
     resolved = settings if settings is not None else Settings()
-    app = FastAPI(title="RetailOps AI", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="RetailOps AI", version="0.1.1", lifespan=lifespan)
     app.state.settings = resolved
 
     if session_factory is None and resolved.database_url is not None:
