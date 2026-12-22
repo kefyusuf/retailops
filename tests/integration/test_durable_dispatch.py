@@ -270,10 +270,8 @@ def test_reconciler_republishes_unpublished(db) -> None:
     assert published == [(run_id, 1)]
 
 
-def _graph_factory(principal: Principal):
-    erp = HttpErpClient(
-        "http://erp.test", transport=httpx.MockTransport(fake_erp_handler)
-    )
+def _graph_factory(principal: Principal, *, handler=fake_erp_handler):
+    erp = HttpErpClient("http://erp.test", transport=httpx.MockTransport(handler))
     gateway = ToolGateway(erp_client=erp)
     provider = FakeProvider(
         responses=[
@@ -461,9 +459,12 @@ def test_completed_run_returns_findings_and_evidence(db) -> None:
 
     response = client.get(f"/runs/{run_id}/evidence", headers=headers)
     assert response.status_code == 200
-    [record] = response.json()["items"]
-    # The reference in the finding resolves to a stored record of the same run.
-    assert record["evidence_id"] == finding["evidence_id"]
+    # The finding itself is stored next to the tool results behind it.
+    [record] = [
+        item
+        for item in response.json()["items"]
+        if item["evidence_id"] == finding["evidence_id"]
+    ]
     assert record["run_id"] == run_id
     assert record["scope"] == ["IST"]
     assert record["payload"]["coverage_days"] == "1/2"
