@@ -10,6 +10,10 @@ cause was local: the endpoint security software on the machine was paused, and
 access returned as soon as it was resumed. Until then the checks ran from
 containers. Playwright first ran inside WSL and was then repeated from Windows.
 
+Correction (issue #80): the security software was not the cause. WSL mirrored
+networking corrupted the destination port of packets from Windows
+(microsoft/WSL#41137). The security software probably only hid this.
+
 ## Gates (tree `befe2c1`; all test suites repeated on `a411134`)
 
 | Check | Result |
