@@ -298,7 +298,7 @@ so avoid switching users repeatedly during the demo.
 ## Verification snapshot
 
 - Deterministic suite: 153 passed · Integration (real PostgreSQL): 85 passed
-  · Web unit: 16 passed · Playwright E2E: 5 passed (CI)
+  · Web unit: 16 passed · Playwright E2E: 5 passed
 - pip-audit: clean except the four ignored orjson IDs (#51) · Trivy (ignore-unfixed): clean · SPDX SBOM: CI artifact
 - Release verification: `planning/evidence-issue74-release-2026-12-22.md`
 - Full per-unit records: `planning/evidence-M*.md` (21 units, all VERIFIED)
