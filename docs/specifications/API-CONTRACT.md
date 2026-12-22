@@ -25,11 +25,12 @@ SSE emits state, safe tool summaries and terminal events, never raw prompts or p
 
 ## Findings and evidence
 
-- A finding has `evidence_id`, `type`, `hypothesis` and `data`. `hypothesis: true` means that `data.interpretation` is not established as a cause. Exact ratios are strings such as `"1/2"`.
+- A finding has `evidence_id` (its own record), `type`, `hypothesis`, `data` and `evidence_ids`. `evidence_ids` lists the tool and policy results of the same run that it is based on; each one resolves in `GET /runs/{id}/evidence`. Runs finished on v0.1.1 or earlier have an empty list, because their tool results were not stored. `hypothesis: true` means that `data.interpretation` is not established as a cause. Exact ratios are strings such as `"1/2"`.
 - Payloads pass a per-type allowlist. An error returns its `code` only, citations are references without document text, and an unknown type returns no data. `content_sha256` is the digest of the stored record, not of the sanitized payload.
 - A record is left out when its scope contains a region that the caller may no longer read. Runs of other actors return 404.
 - An approved run executes twice, so its evidence holds the findings of both passes.
-- Tool results are not stored as evidence yet, so a finding does not reference them (#68).
+- Evidence items match `contracts/schemas/evidence.schema.json`. `source_type` is `tool`, `rag` or `agent_finding`.
+- The payload of a `tool` or `rag` item has `tool_version`, `argument_digest`, `result_code` (`OK` or an error code), `data_as_of`, `arguments` and `result`. `data_as_of` is the time of the oldest stock row or the last business day of the sales window, and null for policy searches and failed calls. Policy results are references without document text, and the search text is left out.
 
 ## Not implemented in v0.1.1
 
@@ -38,6 +39,7 @@ These stay requirements. The table above describes the target.
 | Requirement | v0.1.1 behavior | Issue |
 |---|---|---|
 | `Last-Event-ID` on the event stream | only the `cursor` query parameter | #66 |
-| tool results stored as evidence, records matching `evidence.schema.json` | only agent findings are stored, in a different shape | #68 |
+| tool results stored as evidence, records matching `evidence.schema.json` | only agent findings are stored, in a different shape | #68, added after v0.1.1 |
+| execution evidence (operation key, read-back status) as evidence records | kept in `operation_attempts` only | none yet |
 | periodic access check on long streams | access is checked when the stream starts | #66 |
 | OpenAPI checked for breaking changes | no automated check | none yet |
