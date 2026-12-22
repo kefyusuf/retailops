@@ -64,4 +64,24 @@ describe("streamRunEvents", () => {
     const init = fetchMock.mock.calls[0][1] as RequestInit;
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer token-123");
   });
+
+  it("stops without reconnecting when the server ends the stream", async () => {
+    const seen: number[] = [];
+    const fetchMock = vi.fn().mockResolvedValue(
+      streamResponse([
+        'id: 1\nevent: RUN_STARTED\ndata: {"status":"RUNNING"}\n\n',
+        'event: STREAM_END\ndata: {"status":"REJECTED"}\n\n',
+      ]),
+    );
+    await streamRunEvents({
+      runId: "run_1",
+      token: "t",
+      onEvent: (event) => seen.push(event.id),
+      backoffMs: () => 0,
+      maxRetries: 2,
+      fetchFn: fetchMock,
+    });
+    expect(seen).toEqual([1]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
