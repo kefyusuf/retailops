@@ -216,11 +216,11 @@ stays as the historical record. Since then:
    own the numbers; the model only plans/routes.
 2. **Inventory risk (2 min)** — Workspace: “Inventory risk for SKU-1042 at
    IST-001” → Runs shows PENDING → COMPLETED with streamed events. The
-   coverage finding is stored as evidence, not shown on screen (command below);
-   open Jaeger trace (telemetry profile).
+   Findings panel shows 2 units in stock, enough for 0.5 days; open Jaeger
+   trace (telemetry profile).
 3. **Sales decline (2 min)** — “Sales decline investigation…” →
-   COMPLETED. The stored finding is a decline phrased as a hypothesis, never
-   causation (command below).
+   COMPLETED. The Findings panel shows -50% (28 units against 56) and marks the
+   interpretation as a hypothesis, never causation.
 4. **Transfer approval (2 min)** — “Transfer SKU-1042 from IST-002 to
    IST-001” → WAITING_FOR_APPROVAL; switch to manager-ist, Approvals →
    Approve (digest-bound) → run COMPLETED; show the single OPEN request in
@@ -236,7 +236,8 @@ stays as the historical record. Since then:
 Sign-in is limited to 5 attempts per user per minute, successful ones included,
 so avoid switching users repeatedly during the demo.
 
-Findings behind steps 2 and 3 (the UI does not show them yet, #65):
+The v0.1.0 tag does not show findings on screen (#65). There, print the stored
+findings for steps 2 and 3 instead:
 
 ```bash
 docker compose exec -T postgres psql -U retailops -d retailops -c "select run_id, source_id, jsonb_pretty(payload) from evidence_records where source_type = 'agent_finding' order by observed_at desc limit 5"
@@ -245,7 +246,7 @@ docker compose exec -T postgres psql -U retailops -d retailops -c "select run_id
 ## Known gaps in v0.1.0
 
 - Run findings and evidence are stored but not shown: no API endpoint or web
-  screen returns them, so the UI shows only the run status and events (#65).
+  screen returns them, so the UI shows only the run status and events. Fixed after v0.1.0 (#65).
 - The event stream of a rejected or cancelled run stays open until the client
   disconnects (#66).
 - Other API contract gaps are listed in `docs/specifications/API-CONTRACT.md`.

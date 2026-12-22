@@ -57,6 +57,19 @@ export interface RunSummary {
   created_at: string;
 }
 
+export interface Finding {
+  evidence_id: string;
+  type: string;
+  hypothesis: boolean;
+  data: Record<string, unknown>;
+}
+
+export interface RunDetail extends RunSummary {
+  outcome: string | null;
+  findings: Finding[];
+  proposals: { proposal_id: string; status: string }[];
+}
+
 export interface RunListResponse {
   items: RunSummary[];
   next_cursor: string | null;
@@ -139,8 +152,8 @@ export function listRuns(): Promise<RunListResponse> {
   return request<RunListResponse>("/runs?limit=50");
 }
 
-export function getRun(runId: string): Promise<RunSummary> {
-  return request<RunSummary>(`/runs/${runId}`);
+export function getRun(runId: string): Promise<RunDetail> {
+  return request<RunDetail>(`/runs/${runId}`);
 }
 
 export function createRun(payload: {

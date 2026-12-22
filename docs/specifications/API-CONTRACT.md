@@ -10,10 +10,10 @@ JSON UTF-8, UTC ISO 8601 timestamps, opaque IDs, integer monetary minor units. O
 | POST /auth/token | authenticate seeded user; rate limited |
 | POST /runs | request text + optional scoped store filter; 202 with run_id, idempotency key required |
 | GET /runs | scoped recent runs |
-| GET /runs/{id} | status, findings, proposal/evidence refs |
+| GET /runs/{id} | status, outcome, findings of the latest execution pass with their evidence ids, proposal refs |
 | GET /runs/{id}/events | authenticated SSE using fetch streaming; sequence cursor / Last-Event-ID, reconnect replay |
 | POST /runs/{id}/cancel | cancel only before irreversible write dispatch; otherwise conflict or reconcile |
-| GET /runs/{id}/evidence | sanitized scoped evidence records |
+| GET /runs/{id}/evidence | sanitized scoped evidence records of every pass, oldest first |
 | GET /approvals | approvals in manager scope; `pending=true` returns only pending ones |
 | GET /approvals/{id} | one approval, for its proposer, a manager in scope or an admin |
 | POST /approvals/{id}/decision | approve/reject with proposal hash; atomic single decision, reject expired/changed/self approval |
@@ -23,14 +23,22 @@ JSON UTF-8, UTC ISO 8601 timestamps, opaque IDs, integer monetary minor units. O
 
 SSE emits state, safe tool summaries and terminal events, never raw prompts or provider streams. Server enforces access at reconnect and periodically on long streams. Persist cursor and de-duplicate client events. Return 404 for out-of-scope resource lookups. 401 invalid auth, 403 forbidden role when resource existence is safe, 409 state/idempotency conflicts, 422 validation, 429 rate limit. 202 never means completed.
 
+## Findings and evidence
+
+- A finding has `evidence_id`, `type`, `hypothesis` and `data`. `hypothesis: true` means that `data.interpretation` is not established as a cause. Exact ratios are strings such as `"1/2"`.
+- Payloads pass a per-type allowlist. An error returns its `code` only, citations are references without document text, and an unknown type returns no data. `content_sha256` is the digest of the stored record, not of the sanitized payload.
+- A record is left out when its scope contains a region that the caller may no longer read. Runs of other actors return 404.
+- An approved run executes twice, so its evidence holds the findings of both passes.
+- Tool results are not stored as evidence yet, so a finding does not reference them (#68).
+
 ## Not implemented in v0.1.0
 
 These stay requirements. The table above describes the target.
 
 | Requirement | v0.1.0 behavior | Issue |
 |---|---|---|
-| `GET /runs/{id}` returns findings and proposal/evidence refs | returns `run_id`, `status`, `request_digest` and `created_at` | #65 |
-| `GET /runs/{id}/evidence` | route does not exist | #65 |
+| `GET /runs/{id}` returns findings and proposal/evidence refs | returns `run_id`, `status`, `request_digest` and `created_at` | #65, added after v0.1.0 |
+| `GET /runs/{id}/evidence` | route does not exist | #65, added after v0.1.0 |
 | `Last-Event-ID` on the event stream | only the `cursor` query parameter | #66 |
 | periodic access check on long streams | access is checked when the stream starts | #66 |
 | OpenAPI checked for breaking changes | no automated check | none yet |

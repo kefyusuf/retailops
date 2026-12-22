@@ -15,14 +15,18 @@ async function logout(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/login$/);
 }
 
-async function createTransferRun(page: Page): Promise<string> {
-  await login(page, "analyst-ist");
-  // SPA navigation only: a full page load intentionally drops the in-memory token.
+async function createRun(page: Page, request: string): Promise<void> {
   await page.getByRole("link", { name: "Workspace" }).click();
-  await page.fill("#request", "Transfer SKU-1042 from IST-002 to IST-001");
+  await page.fill("#request", request);
   await page.fill("#idem", `e2e-${Date.now()}-${Math.floor(Math.random() * 1e9)}`);
   await page.getByRole("button", { name: "Create run" }).click();
   await expect(page).toHaveURL(/\/runs\?run=/);
+}
+
+async function createTransferRun(page: Page): Promise<string> {
+  await login(page, "analyst-ist");
+  // SPA navigation only: a full page load intentionally drops the in-memory token.
+  await createRun(page, "Transfer SKU-1042 from IST-002 to IST-001");
   const runId = new URL(page.url()).searchParams.get("run") ?? "";
   expect(runId).toBeTruthy();
   await expect(page.getByText("WAITING_FOR_APPROVAL").first()).toBeVisible({
@@ -93,4 +97,19 @@ test("evaluations screen shows the measured quality gates", async ({ page }) => 
   await page.getByRole("link", { name: "Evaluations" }).click();
   const citation = page.getByRole("row").filter({ hasText: "citation_correctness" });
   await expect(citation).toContainText("PASS");
+});
+
+test("UC-01 and UC-02 findings are readable on the Runs screen", async ({ page }) => {
+  // manager-ist-2: the other flows use most of the analyst login allowance (5/min).
+  await login(page, "manager-ist-2");
+  const findings = page.getByRole("region", { name: "Findings" });
+
+  await createRun(page, "Inventory risk for SKU-1042 at IST-001");
+  await expect(findings).toContainText("0.5 days", { timeout: 180_000 });
+  await expect(findings).not.toContainText("Hypothesis");
+
+  await createRun(page, "Sales decline investigation for SKU-1042 at IST-001");
+  await expect(findings).toContainText("-50%", { timeout: 180_000 });
+  await expect(findings).toContainText("Hypothesis");
+  await expect(findings).toContainText("causation is not established");
 });
