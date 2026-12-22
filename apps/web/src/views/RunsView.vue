@@ -6,7 +6,9 @@ import {
   ApiError,
   cancelRun,
   getRun,
+  getRunEvidence,
   listRuns,
+  type EvidenceRecord,
   type RunDetail,
   type RunSummary,
 } from "../api/client";
@@ -19,6 +21,7 @@ const auth = useAuthStore();
 const runs = ref<RunSummary[]>([]);
 const selected = ref<RunSummary | null>(null);
 const detail = ref<RunDetail | null>(null);
+const evidence = ref<EvidenceRecord[]>([]);
 const events = ref<SseEvent[]>([]);
 const streamStatus = ref("");
 const error = ref("");
@@ -44,6 +47,13 @@ async function loadDetail(runId: string) {
   if (selected.value?.run_id !== runId) return;
   selected.value = fresh;
   detail.value = fresh;
+  // Findings stay readable when their sources cannot be loaded.
+  try {
+    const { items } = await getRunEvidence(runId);
+    if (selected.value?.run_id === runId) evidence.value = items;
+  } catch {
+    if (selected.value?.run_id === runId) error.value = "Failed to load the sources of the findings";
+  }
 }
 
 async function selectRun(run: RunSummary) {
@@ -53,6 +63,7 @@ async function selectRun(run: RunSummary) {
   controller = current;
   selected.value = run;
   detail.value = null;
+  evidence.value = [];
   events.value = [];
   streamStatus.value = "connecting…";
   try {
@@ -168,6 +179,7 @@ onUnmounted(() => controller?.abort());
     <RunFindings
       v-if="detail"
       :findings="detail.findings"
+      :evidence="evidence"
       :status="detail.status"
     />
     <h3>Events</h3>

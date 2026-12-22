@@ -62,6 +62,15 @@ export interface Finding {
   type: string;
   hypothesis: boolean;
   data: Record<string, unknown>;
+  evidence_ids: string[];
+}
+
+export interface EvidenceRecord {
+  evidence_id: string;
+  source_type: string;
+  source_id: string;
+  observed_at: string;
+  payload: Record<string, unknown>;
 }
 
 export interface RunDetail extends RunSummary {
@@ -154,6 +163,10 @@ export function listRuns(): Promise<RunListResponse> {
 
 export function getRun(runId: string): Promise<RunDetail> {
   return request<RunDetail>(`/runs/${runId}`);
+}
+
+export function getRunEvidence(runId: string): Promise<{ items: EvidenceRecord[] }> {
+  return request<{ items: EvidenceRecord[] }>(`/runs/${runId}/evidence`);
 }
 
 export function createRun(payload: {

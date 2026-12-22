@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { Finding } from "../api/client";
+import type { EvidenceRecord, Finding } from "../api/client";
 import { formatDays, formatPercentChange } from "../lib/ratio";
 
-defineProps<{ findings: Finding[]; status: string }>();
+const props = defineProps<{ findings: Finding[]; evidence: EvidenceRecord[]; status: string }>();
 
 const TITLES: Record<string, string> = {
   inventory_risk: "Stock coverage",
@@ -16,6 +16,14 @@ const TITLES: Record<string, string> = {
   error: "Error",
 };
 
+const SOURCES: Record<string, string> = {
+  get_store_inventory: "Stock query",
+  get_sales_metrics: "Sales query",
+  compare_store_sales: "Sales comparison",
+  calculate_stock_transfer: "Transfer calculation",
+  search_company_policies: "Policy search",
+};
+
 const UNFINISHED = ["PENDING", "RUNNING"];
 
 interface Citation {
@@ -27,6 +35,16 @@ interface Citation {
 
 function citations(finding: Finding): Citation[] {
   return (finding.data.citations as Citation[] | undefined) ?? [];
+}
+
+function sources(finding: Finding): EvidenceRecord[] {
+  return finding.evidence_ids.flatMap((id) => props.evidence.filter((r) => r.evidence_id === id));
+}
+
+function sourceTitle({ source_id, payload }: EvidenceRecord): string {
+  const name = SOURCES[source_id] ?? source_id;
+  if (payload.result_code !== "OK") return `${name}, failed (${payload.result_code})`;
+  return payload.data_as_of ? `${name}, data as of ${String(payload.data_as_of).slice(0, 10)}` : name;
 }
 
 function codes(finding: Finding): string {
@@ -93,8 +111,18 @@ function summary({ type, data }: Finding): string {
       >
         <strong>Hypothesis:</strong> {{ finding.data.interpretation }}
       </p>
+      <details
+        v-for="source in sources(finding)"
+        :key="source.evidence_id"
+      >
+        <summary>{{ sourceTitle(source) }}</summary>
+        <p class="mono">
+          {{ source.evidence_id }}
+        </p>
+        <pre>{{ JSON.stringify({ arguments: source.payload.arguments, result: source.payload.result }, null, 2) }}</pre>
+      </details>
       <p class="mono">
-        Evidence: {{ finding.evidence_id }}
+        Finding: {{ finding.evidence_id }}
       </p>
     </article>
     <p v-if="!findings.length">
