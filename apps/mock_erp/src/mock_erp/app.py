@@ -220,7 +220,7 @@ def create_app(session_factory: sessionmaker[Session] | None = None) -> FastAPI:
             _seed_if_empty(factory)
         yield
 
-    app = FastAPI(title="Mock ERP", version="0.2.0", lifespan=lifespan)
+    app = FastAPI(title="Mock ERP", version="0.3.0", lifespan=lifespan)
     if session_factory is None:
         url = os.getenv("MOCK_ERP_DATABASE_URL", "")
         if not url:
