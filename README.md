@@ -1,7 +1,7 @@
 # RetailOps AI
 A production-oriented reference implementation for governed, observable, evaluation-driven multi-agent retail operations.
 
-**Status:** **v0.1.1** — all 21 work units (M0–M6) implemented and VERIFIED
+**Status:** **v0.2.0** — all 21 work units (M0–M6) implemented and VERIFIED
 with evidence in `planning/`. See [RELEASE.md](docs/RELEASE.md) for the changes
 and the known risks.
 Loopback demo only; not a production-certified system and not a representation

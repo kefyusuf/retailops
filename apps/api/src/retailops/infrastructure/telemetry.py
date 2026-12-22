@@ -37,7 +37,7 @@ SEMCONV_VERSION = metadata.version("opentelemetry-semantic-conventions")
 def _resource(service_name: str, extra: dict[str, Any] | None = None) -> Resource:
     attributes: dict[str, Any] = {
         "service.name": service_name,
-        "service.version": "0.1.1",
+        "service.version": "0.2.0",
         "retailops.semconv_version": SEMCONV_VERSION,
     }
     if extra:
