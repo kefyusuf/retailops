@@ -14,9 +14,10 @@ Environment: Windows 11, isolated Compose project `retailops-76`, new volumes.
 | Worker with DeepSeek selected, stub server, valid key | PASS: run COMPLETED |
 | Wrong key; missing key | PASS: run FAILED, no fallback |
 | Key in container logs or database dump | none |
+| Live DeepSeek API, `deepseek-flash`, 3 planner calls | PASS: 1293 input and 127 output tokens |
 
 The first integration run failed on connection timeouts, because Windows could
 not reach WSL ports. It passed unchanged from inside the Docker network.
 
-Not run: the real DeepSeek API (no key yet), so the request format is based on
-its documentation. Live quality, load smoke and restore drill were not run.
+The live test covers planning only: three intents, one run. A full worker run
+against the real API, live quality, load smoke and restore drill were not run.
