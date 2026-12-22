@@ -7,15 +7,18 @@ import {
   cancelRun,
   getRun,
   listRuns,
+  type RunDetail,
   type RunSummary,
 } from "../api/client";
 import { streamRunEvents, type SseEvent } from "../lib/sse";
 import { useAuthStore } from "../store/auth";
+import RunFindings from "./RunFindings.vue";
 
 const route = useRoute();
 const auth = useAuthStore();
 const runs = ref<RunSummary[]>([]);
 const selected = ref<RunSummary | null>(null);
+const detail = ref<RunDetail | null>(null);
 const events = ref<SseEvent[]>([]);
 const streamStatus = ref("");
 const error = ref("");
@@ -35,21 +38,36 @@ async function loadRuns() {
   }
 }
 
+async function loadDetail(runId: string) {
+  const fresh = await getRun(runId);
+  // A slow answer must not replace a run selected in the meantime.
+  if (selected.value?.run_id !== runId) return;
+  selected.value = fresh;
+  detail.value = fresh;
+}
+
 async function selectRun(run: RunSummary) {
   controller?.abort();
-  controller = new AbortController();
+  error.value = "";
+  const current = new AbortController();
+  controller = current;
   selected.value = run;
+  detail.value = null;
   events.value = [];
   streamStatus.value = "connecting…";
   try {
-    selected.value = await getRun(run.run_id);
-  } catch {
-    // keep the list-row summary
+    await loadDetail(run.run_id);
+  } catch (err) {
+    // Keep the list-row summary, but say that the findings are missing.
+    if (!current.signal.aborted) {
+      error.value = err instanceof ApiError ? err.detail : "Failed to load run findings";
+    }
   }
+  if (current.signal.aborted) return;
   void streamRunEvents({
     runId: run.run_id,
     token: auth.token,
-    signal: controller.signal,
+    signal: current.signal,
     maxRetries: 10,
     onEvent: (event) => {
       events.value = [...events.value, event];
@@ -61,11 +79,9 @@ async function selectRun(run: RunSummary) {
       ) {
         streamStatus.value = "finished";
         // Refresh detail + list so the displayed status follows the run.
-        void getRun(run.run_id)
-          .then((fresh) => {
-            selected.value = fresh;
-          })
-          .catch(() => undefined);
+        void loadDetail(run.run_id).catch(() => {
+          if (!current.signal.aborted) error.value = "Failed to load run findings";
+        });
         void listRuns()
           .then((page) => {
             runs.value = page.items;
@@ -74,7 +90,7 @@ async function selectRun(run: RunSummary) {
       }
     },
   }).catch(() => {
-    if (!controller?.signal.aborted) streamStatus.value = "disconnected (reconnect exhausted)";
+    if (!current.signal.aborted) streamStatus.value = "disconnected (reconnect exhausted)";
   });
 }
 
@@ -82,7 +98,9 @@ async function cancelSelected() {
   if (!selected.value) return;
   error.value = "";
   try {
-    selected.value = await cancelRun(selected.value.run_id);
+    const cancelled = await cancelRun(selected.value.run_id);
+    selected.value = cancelled;
+    await loadDetail(cancelled.run_id);
   } catch (err) {
     error.value = err instanceof ApiError ? err.detail : "Cancel failed";
   }
@@ -147,6 +165,11 @@ onUnmounted(() => controller?.abort());
       </button>
       <span class="mono"> stream: {{ streamStatus }}</span>
     </p>
+    <RunFindings
+      v-if="detail"
+      :findings="detail.findings"
+      :status="detail.status"
+    />
     <h3>Events</h3>
     <ul>
       <li
