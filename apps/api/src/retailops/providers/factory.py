@@ -9,6 +9,7 @@ single-provider setups behave exactly as before).
 
 from retailops.config import Settings
 from retailops.providers.base import ProviderError
+from retailops.providers.deepseek_provider import DeepSeekProvider
 from retailops.providers.fake import FakeProvider
 from retailops.providers.openai_provider import OpenAIProvider
 
@@ -42,8 +43,22 @@ def _build(name: ProviderName, settings: Settings) -> FakeProvider | OpenAIProvi
     )
 
 
-def get_provider(settings: Settings) -> FakeProvider | OpenAIProvider:
+def get_provider(
+    settings: Settings,
+) -> FakeProvider | OpenAIProvider | DeepSeekProvider:
     """Generation provider (planner/executor surface)."""
+    if settings.llm_provider == "deepseek":
+        key = settings.deepseek_api_key
+        if key is None or not key.get_secret_value():
+            raise ProviderError(
+                "PROVIDER_NOT_CONFIGURED",
+                "RETAILOPS_DEEPSEEK_API_KEY is required for the deepseek provider",
+            )
+        return DeepSeekProvider(
+            model=settings.deepseek_model,
+            api_key=key.get_secret_value(),
+            base_url=settings.deepseek_base_url,
+        )
     return _build(settings.llm_provider, settings)
 
 

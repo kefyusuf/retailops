@@ -5,9 +5,9 @@ pattern). Invalid values raise ``ValidationError`` before the app serves traffic
 the process must fail closed rather than start with unsafe configuration.
 """
 
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Environment = Literal["local", "test"]
@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     mock_erp_url: str = "http://127.0.0.1:8010"
     # LLM provider composition (fake is deterministic and keyless; openai is the
     # measured reference adapter). Model names are deployment config, not code.
-    llm_provider: Literal["fake", "openai", "ollama"] = "fake"
+    llm_provider: Literal["fake", "openai", "ollama", "deepseek"] = "fake"
     # Embedding composition is independent (issue #49): None follows
     # llm_provider; set explicitly for mixed setups (e.g. vLLM generation
     # via OpenAI-compatible endpoint + Ollama nomic embeddings).
@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://127.0.0.1:11434/v1"
     ollama_model: str = "qwen3:8b"
     ollama_embedding_model: str = "nomic-embed-text"
+    # DeepSeek (hosted and metered, generation only: request text leaves the host).
+    deepseek_api_key: SecretStr | None = None
+    deepseek_base_url: str = "https://api.deepseek.com"
+    deepseek_model: str = "deepseek-flash"
     # Celery broker (Redis). Broker is transport only; PostgreSQL remains truth.
     redis_url: str = "redis://127.0.0.1:6379/0"
     # OpenTelemetry export (empty = no-op local providers; see telemetry profile).
@@ -53,3 +57,12 @@ class Settings(BaseSettings):
     otel_service_name: str = "retailops-ai"
     otel_console_exporter: bool = False
     evaluations_report_dir: str = "evaluations/reports"
+
+    @model_validator(mode="after")
+    def _deepseek_has_no_embeddings(self) -> Self:
+        if self.llm_provider == "deepseek" and self.embedding_provider is None:
+            raise ValueError(
+                "DeepSeek has no embeddings: set RETAILOPS_EMBEDDING_PROVIDER "
+                "to fake, ollama or openai"
+            )
+        return self
