@@ -186,15 +186,16 @@ def record_evidence(
     scope: list[str],
     observed_at: datetime,
     locator: str | None = None,
+    evidence_id: str | None = None,
 ) -> EvidenceRow:
     row = EvidenceRow(
-        evidence_id=f"ev_{uuid.uuid4().hex}",
+        evidence_id=evidence_id or f"ev_{uuid.uuid4().hex}",
         run_id=run_id,
         source_type=source_type,
         source_id=source_id,
         content_sha256=digest_payload(_hashable(payload)),
         scope=scope,
-        locator=locator,
+        locator=locator or f"{source_type}:{source_id}",
         payload=payload,
         observed_at=observed_at,
     )

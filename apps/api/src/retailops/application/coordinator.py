@@ -5,7 +5,7 @@ server-side principal and returns a typed outcome. Persistence, dispatch and
 leases arrive in M2.3; checkpointing in M3.3 (thread_id already = run_id).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 
@@ -17,6 +17,8 @@ class RunOutcome:
     evidence_ids: list[str]
     tool_calls: list[str]
     state: dict[str, Any]
+    # Sanitized tool results behind the findings, ready to be stored.
+    evidence_records: list[dict[str, Any]] = field(default_factory=list)
 
 
 def execute_run(
@@ -46,6 +48,7 @@ def execute_run(
         "source_store_id": None,
         "findings": [],
         "evidence_ids": [],
+        "evidence_records": [],
         "tool_calls": [],
     }
     from retailops.application.budget import BudgetExceeded
@@ -75,4 +78,5 @@ def execute_run(
         evidence_ids=list(final.get("evidence_ids", [])),
         tool_calls=list(final.get("tool_calls", [])),
         state=dict(final),
+        evidence_records=list(final.get("evidence_records", [])),
     )

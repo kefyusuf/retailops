@@ -16,6 +16,7 @@ from langgraph.graph import END, START, StateGraph
 
 from retailops.application.budget import BudgetExceeded, RunBudget
 from retailops.application.checkpoint_guard import CURRENT_GRAPH_VERSION
+from retailops.application.evidence import tool_evidence
 from retailops.application.planning import Planner
 from retailops.domain.calculations import compute_coverage
 from retailops.infrastructure.erp_client import HttpErpClient
@@ -47,6 +48,7 @@ class RunState(TypedDict, total=False):
     source_store_id: str | None
     findings: list[dict[str, Any]]
     evidence_ids: list[str]
+    evidence_records: list[dict[str, Any]]
     tool_calls: list[str]
     graph_version: str
 
@@ -160,11 +162,13 @@ def build_graph(
 
         findings = list(state.get("findings", []))
         evidence: list[str] = list(state.get("evidence_ids", []))
+        records = list(state.get("evidence_records", []))
         calls: list[str] = list(state.get("tool_calls", []))
 
         def collect(result: ToolResult) -> None:
             calls.append(result.tool)
             evidence.append(result.evidence_id)
+            records.append(tool_evidence(result))
 
         target_inv = caller(
             agent="inventory",
@@ -178,12 +182,14 @@ def build_graph(
                 {
                     "type": "insufficient_evidence",
                     "detail": f"inventory unavailable: {target_inv.error_code}",
+                    "evidence_ids": [target_inv.evidence_id],
                 }
             )
             return {
                 "step_index": state.get("step_index", 0) + 1,
                 "findings": findings,
                 "evidence_ids": evidence,
+                "evidence_records": records,
                 "tool_calls": calls,
             }
 
@@ -207,24 +213,31 @@ def build_graph(
                 {
                     "type": "insufficient_evidence",
                     "detail": f"sales unavailable: {sales.error_code}",
+                    "evidence_ids": [sales.evidence_id],
                 }
             )
             return {
                 "step_index": state.get("step_index", 0) + 1,
                 "findings": findings,
                 "evidence_ids": evidence,
+                "evidence_records": records,
                 "tool_calls": calls,
             }
 
         metrics = sales.data["stores"][0]
         if not metrics["complete"]:
             findings.append(
-                {"type": "insufficient_evidence", "detail": "sales window incomplete"}
+                {
+                    "type": "insufficient_evidence",
+                    "detail": "sales window incomplete",
+                    "evidence_ids": [sales.evidence_id],
+                }
             )
             return {
                 "step_index": state.get("step_index", 0) + 1,
                 "findings": findings,
                 "evidence_ids": evidence,
+                "evidence_records": records,
                 "tool_calls": calls,
             }
 
@@ -292,6 +305,7 @@ def build_graph(
             "step_index": state.get("step_index", 0) + 1,
             "findings": findings,
             "evidence_ids": evidence,
+            "evidence_records": records,
             "tool_calls": calls,
         }
 
@@ -308,11 +322,13 @@ def build_graph(
 
         findings = list(state.get("findings", []))
         evidence = list(state.get("evidence_ids", []))
+        records = list(state.get("evidence_records", []))
         calls = list(state.get("tool_calls", []))
 
         def collect(result: ToolResult) -> None:
             calls.append(result.tool)
             evidence.append(result.evidence_id)
+            records.append(tool_evidence(result))
 
         inv = caller(
             agent="sales",
@@ -326,12 +342,14 @@ def build_graph(
                 {
                     "type": "insufficient_evidence",
                     "detail": f"inventory unavailable: {inv.error_code}",
+                    "evidence_ids": [inv.evidence_id],
                 }
             )
             return {
                 "step_index": state.get("step_index", 0) + 1,
                 "findings": findings,
                 "evidence_ids": evidence,
+                "evidence_records": records,
                 "tool_calls": calls,
             }
 
@@ -354,12 +372,14 @@ def build_graph(
                 {
                     "type": "insufficient_evidence",
                     "detail": f"comparison unavailable: {comparison.error_code}",
+                    "evidence_ids": [comparison.evidence_id],
                 }
             )
             return {
                 "step_index": state.get("step_index", 0) + 1,
                 "findings": findings,
                 "evidence_ids": evidence,
+                "evidence_records": records,
                 "tool_calls": calls,
             }
 
@@ -386,6 +406,7 @@ def build_graph(
             "step_index": state.get("step_index", 0) + 1,
             "findings": findings,
             "evidence_ids": evidence,
+            "evidence_records": records,
             "tool_calls": calls,
         }
 
@@ -460,6 +481,8 @@ def build_graph(
             "step_index": state.get("step_index", 0) + 1,
             "findings": findings,
             "evidence_ids": list(state.get("evidence_ids", [])) + [result.evidence_id],
+            "evidence_records": list(state.get("evidence_records", []))
+            + [tool_evidence(result)],
             "tool_calls": list(state.get("tool_calls", [])) + [result.tool],
         }
 
