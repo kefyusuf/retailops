@@ -5,12 +5,10 @@ Branch: `chore/74-release-v0.2.0`, base `1a16a1c`.
 Environment: Windows 11, Docker 29.10.2, isolated Compose project
 `retailops-74`, fake provider.
 
-During this work Windows could no longer reach any port opened inside WSL
-(mirrored networking mode), not even that of a plain Python server in the Ubuntu
-distribution. The ports published by Compose kept working inside WSL. The checks
-therefore ran from containers, and Playwright ran in the official
-`playwright:v1.65.2-noble` image on the host network, against the published
-port 8080. Access from a Windows browser was not checked for this version.
+For part of this work Windows could not reach any port opened inside WSL. The
+cause was local: the endpoint security software on the machine was paused, and
+access returned as soon as it was resumed. Until then the checks ran from
+containers. Playwright first ran inside WSL and was then repeated from Windows.
 
 ## Gates (tree `befe2c1`; all test suites repeated on `a411134`)
 
@@ -27,9 +25,11 @@ port 8080. Access from a Windows browser was not checked for this version.
 | Web typecheck, lint, unit | PASS: 16 passed |
 | Load smoke (2 users, 30 s) | PASS: 189 requests, 0 failures |
 | Evaluation report, 3 repeats | PASS: 10 of 10 gates, repeats identical |
-| Playwright on a stack with new volumes (UC-01, UC-02, UC-03) | PASS: 5 passed, locally and in CI |
+| Playwright on a stack with new volumes (UC-01, UC-02, UC-03) | PASS: 5 passed, from Windows, inside WSL and in CI |
 
 ## Not run
 
-- Live model measurement (metered API: BLOCKED without a key).
+- Live OpenAI smoke test (metered API: BLOCKED without a key). The live Ollama
+  smoke test passed with `qwen3:8b`.
+- Live model quality measurement.
 - Tag and GitHub release: owner decision after merge.
