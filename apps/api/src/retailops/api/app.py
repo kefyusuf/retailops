@@ -41,6 +41,7 @@ def create_app(
     dispatch_publisher: Callable[[str, int], bool] | None = None,
     publish_dispatch: bool = True,
     sse_poll_seconds: float = 0.5,
+    sse_access_check_seconds: float = 5.0,
     rate_limiter: Any = None,
 ) -> FastAPI:
     resolved = settings if settings is not None else Settings()
@@ -58,6 +59,7 @@ def create_app(
         store_region_resolver or make_store_region_resolver(resolved.mock_erp_url)
     )
     app.state.sse_poll_seconds = sse_poll_seconds
+    app.state.sse_access_check_seconds = sse_access_check_seconds
     from retailops.infrastructure.telemetry import (
         configure_meter,
         configure_tracing,

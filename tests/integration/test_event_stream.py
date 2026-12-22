@@ -114,3 +114,21 @@ def test_stream_stops_when_the_caller_loses_access(db, monkeypatch) -> None:
     body = client.get(f"/runs/{run_id}/events", headers=headers).text
     assert "APPROVAL_REQUESTED" in body
     assert "RUN_COMPLETED" not in body and "STREAM_END" not in body
+
+
+def test_waiting_stream_holds_no_database_connection(db, monkeypatch) -> None:
+    run_id = _run(db, "WAITING_FOR_APPROVAL")
+    client = _client(db)
+    headers = dispatch._login(client, "analyst-ist")
+    pool = db.kw["bind"].pool
+    held = []
+
+    def measure_and_finish() -> None:
+        held.append(pool.checkedout())
+        with db() as session:
+            session.get(RunRow, run_id).status = "CANCELLED"
+            session.commit()
+
+    _on_poll(monkeypatch, measure_and_finish)
+    client.get(f"/runs/{run_id}/events", headers=headers)
+    assert held == [0]
