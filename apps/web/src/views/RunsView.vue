@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useRoute } from "vue-router";
 
 import {
@@ -25,6 +25,11 @@ const evidence = ref<EvidenceRecord[]>([]);
 const events = ref<SseEvent[]>([]);
 const streamStatus = ref("");
 const error = ref("");
+
+// The API rejects a cancellation in every other status.
+const canCancel = computed(() =>
+  ["PENDING", "WAITING_FOR_APPROVAL"].includes(selected.value?.status ?? ""),
+);
 
 let controller: AbortController | null = null;
 
@@ -178,6 +183,7 @@ onUnmounted(() => controller?.abort());
     </p>
     <p>
       <button
+        v-if="canCancel"
         type="button"
         class="secondary"
         @click="cancelSelected"
