@@ -253,7 +253,7 @@ so avoid switching users repeatedly during the demo.
   match `contracts/schemas/evidence.schema.json`. Fixed after v0.1.1 (#68);
   that version needs `alembic upgrade head`.
 - The event stream of a rejected or cancelled run stays open until the client
-  disconnects (#66).
+  disconnects. Fixed after v0.1.1 (#66).
 - Other API contract gaps are listed in `docs/specifications/API-CONTRACT.md`.
 
 ## Limitations (by design — not oversights)

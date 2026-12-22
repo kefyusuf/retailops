@@ -21,7 +21,7 @@ JSON UTF-8, UTC ISO 8601 timestamps, opaque IDs, integer monetary minor units. O
 | POST /documents | admin ingestion of bounded fixture files; no remote URLs; 202 |
 | GET /evaluations | read approved report metadata, no live execution through UI |
 
-SSE emits state, safe tool summaries and terminal events, never raw prompts or provider streams. Server enforces access at reconnect and periodically on long streams. Persist cursor and de-duplicate client events. Return 404 for out-of-scope resource lookups. 401 invalid auth, 403 forbidden role when resource existence is safe, 409 state/idempotency conflicts, 422 validation, 429 rate limit. 202 never means completed.
+SSE emits state, safe tool summaries and terminal events, never raw prompts or provider streams. Server enforces access at reconnect and periodically on long streams (every 5 seconds). When the run is `COMPLETED`, `FAILED`, `REJECTED` or `CANCELLED` and all its events are sent, the server sends a `STREAM_END` frame with the final `status` and closes; the frame has no id because it is not a run event. A stream that closes without `STREAM_END` was interrupted or lost access. `Last-Event-ID` takes precedence over `cursor`. Persist cursor and de-duplicate client events. Return 404 for out-of-scope resource lookups. 401 invalid auth, 403 forbidden role when resource existence is safe, 409 state/idempotency conflicts, 422 validation, 429 rate limit. 202 never means completed.
 
 ## Findings and evidence
 
@@ -38,8 +38,8 @@ These stay requirements. The table above describes the target.
 
 | Requirement | v0.1.1 behavior | Issue |
 |---|---|---|
-| `Last-Event-ID` on the event stream | only the `cursor` query parameter | #66 |
+| `Last-Event-ID` on the event stream | only the `cursor` query parameter | #66, added after v0.1.1 |
 | tool results stored as evidence, records matching `evidence.schema.json` | only agent findings are stored, in a different shape | #68, added after v0.1.1 |
 | execution evidence (operation key, read-back status) as evidence records | kept in `operation_attempts` only | none yet |
-| periodic access check on long streams | access is checked when the stream starts | #66 |
+| periodic access check on long streams | access is checked when the stream starts | #66, added after v0.1.1 |
 | OpenAPI checked for breaking changes | no automated check | none yet |

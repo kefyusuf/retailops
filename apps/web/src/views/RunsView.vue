@@ -56,6 +56,18 @@ async function loadDetail(runId: string) {
   }
 }
 
+/** Reload detail + list so the displayed status follows the run. */
+function refresh(runId: string, signal: AbortSignal) {
+  void loadDetail(runId).catch(() => {
+    if (!signal.aborted) error.value = "Failed to load run findings";
+  });
+  void listRuns()
+    .then((page) => {
+      runs.value = page.items;
+    })
+    .catch(() => undefined);
+}
+
 async function selectRun(run: RunSummary) {
   controller?.abort();
   error.value = "";
@@ -88,21 +100,19 @@ async function selectRun(run: RunSummary) {
         event.event === "RUN_FAILED" ||
         event.event === "APPROVAL_REQUESTED"
       ) {
-        streamStatus.value = "finished";
-        // Refresh detail + list so the displayed status follows the run.
-        void loadDetail(run.run_id).catch(() => {
-          if (!current.signal.aborted) error.value = "Failed to load run findings";
-        });
-        void listRuns()
-          .then((page) => {
-            runs.value = page.items;
-          })
-          .catch(() => undefined);
+        refresh(run.run_id, current.signal);
       }
     },
-  }).catch(() => {
-    if (!current.signal.aborted) streamStatus.value = "disconnected (reconnect exhausted)";
-  });
+  })
+    .then(() => {
+      if (current.signal.aborted) return;
+      streamStatus.value = "finished";
+      // A rejection or cancellation has no event of its own.
+      refresh(run.run_id, current.signal);
+    })
+    .catch(() => {
+      if (!current.signal.aborted) streamStatus.value = "disconnected (reconnect exhausted)";
+    });
 }
 
 async function cancelSelected() {

@@ -13,7 +13,7 @@ from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
@@ -39,6 +39,9 @@ from retailops.infrastructure.app_models import (
 )
 
 router = APIRouter(tags=["runs"])
+
+# No further events follow in these states.
+_TERMINAL_STATUSES = frozenset({"COMPLETED", "FAILED", "REJECTED", "CANCELLED"})
 
 StoreRegionResolver = Callable[[str], str | None]
 
@@ -351,22 +354,48 @@ def stream_run_events(
     principal: Annotated[Principal, Depends(get_principal)],
     session: Annotated[Session, Depends(get_session)],
     cursor: int = Query(default=0, ge=0),
+    last_event_id: Annotated[int | None, Header(ge=0)] = None,
 ) -> StreamingResponse:
     """Authenticated SSE replay + follow (API-CONTRACT).
 
-    Access is re-checked at stream start (404 out-of-scope, no existence leak).
-    Events replay from `cursor` (sequence), then the stream polls until the run
-    is terminal and no events remain.
+    Events replay after `Last-Event-ID`, or else after `cursor` (sequence). The
+    stream then polls until the run is terminal and no events remain, and closes
+    with a STREAM_END frame so that the client does not reconnect.
+
+    Access is checked at the start (404 out-of-scope, no existence leak) and
+    again periodically; the stream closes without STREAM_END when it is lost.
     """
     _readable_run(session, run_id, principal)
+    # The dependency stays open until the response ends; free its connection.
+    session.close()
 
     factory = request.app.state.session_factory
     poll_seconds = float(request.app.state.sse_poll_seconds)
+    access_check_seconds = float(request.app.state.sse_access_check_seconds)
+
+    def has_access() -> bool:
+        try:
+            current = get_principal(request)
+            with factory() as access_session:
+                _readable_run(access_session, run_id, current)
+        except ApiProblem:
+            return False
+        return True
 
     def generate() -> Iterator[str]:
-        last = cursor
+        last = cursor if last_event_id is None else last_event_id
+        checked_at = time.monotonic()
         while True:
+            if time.monotonic() - checked_at >= access_check_seconds:
+                if not has_access():
+                    return
+                checked_at = time.monotonic()
             with factory() as poll_session:
+                # Status first: an event committed with the final status is then
+                # always seen before the stream ends.
+                status = poll_session.scalar(
+                    select(RunRow.status).where(RunRow.run_id == run_id)
+                )
                 events = list(
                     poll_session.scalars(
                         select(RunEventRow)
@@ -378,17 +407,13 @@ def stream_run_events(
                         .limit(100)
                     ).all()
                 )
-                current = poll_session.get(RunRow, run_id)
-                terminal = current is not None and current.status in {
-                    "COMPLETED",
-                    "FAILED",
-                }
             for event in events:
                 last = event.sequence
                 data = json.dumps(event.payload, ensure_ascii=False, default=str)
                 yield f"id: {event.sequence}\nevent: {event.event_type}\ndata: {data}\n\n"
-            if terminal and not events:
-                break
+            if status in _TERMINAL_STATUSES and not events:
+                yield f"event: STREAM_END\ndata: {json.dumps({'status': status})}\n\n"
+                return
             if not events:
                 time.sleep(poll_seconds)
 

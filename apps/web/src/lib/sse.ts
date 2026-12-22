@@ -18,7 +18,10 @@ export interface StreamRunEventsOptions {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Authenticated SSE over fetch streaming with cursor reconnect + dedupe. */
+/**
+ * Authenticated SSE over fetch streaming with cursor reconnect + dedupe.
+ * Resolves when the server ends the stream (STREAM_END) or the signal aborts.
+ */
 export async function streamRunEvents(options: StreamRunEventsOptions): Promise<void> {
   const {
     runId,
@@ -63,6 +66,7 @@ export async function streamRunEvents(options: StreamRunEventsOptions): Promise<
             else if (line.startsWith("event:")) event = line.slice(6).trim();
             else if (line.startsWith("data:")) dataText += line.slice(5).trim();
           }
+          if (event === "STREAM_END") return;
           if (id < 0 || seen.has(id)) continue;
           seen.add(id);
           cursor = Math.max(cursor, id);
@@ -76,7 +80,7 @@ export async function streamRunEvents(options: StreamRunEventsOptions): Promise<
           if (signal?.aborted) return;
         }
       }
-      // Stream ended cleanly: if aborted we're done; otherwise treat as drop.
+      // Closed without STREAM_END: if aborted we're done; otherwise treat as drop.
       if (signal?.aborted) return;
       throw new Error("stream ended");
     } catch (err) {

@@ -64,6 +64,7 @@ test("manager rejection is terminal with no execution", async ({ page }) => {
   await page.getByRole("link", { name: "Runs" }).click();
   await page.getByRole("button", { name: runId }).click();
   await expect(page.getByText("REJECTED").first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("stream: finished")).toBeVisible();
 });
 
 test("runs SSE reconnects after a dropped connection without duplicates", async ({ page }) => {
