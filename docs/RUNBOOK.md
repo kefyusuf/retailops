@@ -14,7 +14,7 @@ Incident template: UTC start, affected runs, impact, evidence, mitigation, owner
 
 ## Validated procedures (M6.3)
 
-- **Restore drill (validated 2026-12-09):** `bash evaluations/drill_restore.sh`
+- **Restore drill (validated 2026-12-22):** `bash evaluations/drill_restore.sh`
   dumps both databases (pg_dump), destroys the volume (`down -v`), restores
   into a fresh cluster and verifies row counts — PASS
   (`evaluations/reports/restore-summary.json`). Run it after any migration
