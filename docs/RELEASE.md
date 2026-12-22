@@ -250,7 +250,8 @@ so avoid switching users repeatedly during the demo.
 
 - The tool results behind a finding (stock and sales queries) are not stored,
   so a finding cannot be traced to them, and stored evidence records do not
-  match `contracts/schemas/evidence.schema.json` (#68).
+  match `contracts/schemas/evidence.schema.json`. Fixed after v0.1.1 (#68);
+  that version needs `alembic upgrade head`.
 - The event stream of a rejected or cancelled run stays open until the client
   disconnects (#66).
 - Other API contract gaps are listed in `docs/specifications/API-CONTRACT.md`.

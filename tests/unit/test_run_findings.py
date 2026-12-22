@@ -3,7 +3,7 @@
 from retailops.application.findings import project_finding
 
 
-def test_inventory_risk_keeps_numbers_and_drops_unresolvable_tool_ids() -> None:
+def test_inventory_risk_keeps_numbers_and_leaves_references_out_of_data() -> None:
     projected = project_finding(
         {
             "type": "inventory_risk",
@@ -12,7 +12,7 @@ def test_inventory_risk_keeps_numbers_and_drops_unresolvable_tool_ids() -> None:
             "available_units": 2,
             "coverage_days": "1/2",
             "coverage_status": "ok",
-            "evidence_ids": ["ev_tool_call_that_is_not_stored"],
+            "evidence_ids": ["ev_tool_call"],
         }
     )
     assert projected == {

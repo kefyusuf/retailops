@@ -11,6 +11,7 @@ from typing import Any
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
@@ -136,16 +137,24 @@ class EvidenceRow(AppBase):
     """Sanitized evidence records (EVIDENCE-CONTRACT minimum envelope)."""
 
     __tablename__ = "evidence_records"
+    __table_args__ = (
+        CheckConstraint(
+            "jsonb_array_length(scope) > 0", name="ck_evidence_scope_not_empty"
+        ),
+    )
 
     evidence_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    schema_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
     run_id: Mapped[str] = mapped_column(
         ForeignKey("runs.run_id"), nullable=False, index=True
     )
     source_type: Mapped[str] = mapped_column(String(32), nullable=False)
     source_id: Mapped[str] = mapped_column(String(128), nullable=False)
     content_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
-    scope: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
-    locator: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    scope: Mapped[list[str]] = mapped_column(JSONB, nullable=False)
+    locator: Mapped[str] = mapped_column(String(500), nullable=False)
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     observed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False

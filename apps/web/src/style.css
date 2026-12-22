@@ -41,3 +41,6 @@ label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px; }
 .finding h4 { margin: 0 0 4px; }
 .finding p { margin: 4px 0; }
 .hypothesis { background: #fff6dd; border-radius: 6px; padding: 6px 10px; }
+.finding details { margin: 4px 0; }
+.finding summary { cursor: pointer; font-size: 14px; }
+.finding pre { background: #f4f6fb; border-radius: 6px; padding: 8px 10px; max-height: 260px; overflow: auto; font-size: 12px; }

@@ -68,6 +68,7 @@ class ToolResult:
     error_detail: str | None
     retryable: bool
     evidence_id: str
+    arguments: dict[str, Any]
     argument_digest: str
     observed_at: datetime
     latency_ms: int
@@ -190,6 +191,7 @@ class ToolGateway:
                 error_detail=detail,
                 retryable=retryable,
                 evidence_id=evidence_id,
+                arguments=dict(arguments),
                 argument_digest=digest,
                 observed_at=observed_at,
                 latency_ms=int((time.perf_counter() - started) * 1000),
@@ -240,6 +242,7 @@ class ToolGateway:
             error_detail=None,
             retryable=False,
             evidence_id=evidence_id,
+            arguments=dict(arguments),
             argument_digest=digest,
             observed_at=observed_at,
             latency_ms=int((time.perf_counter() - started) * 1000),

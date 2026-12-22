@@ -24,6 +24,7 @@ from retailops.api.problems import ApiProblem
 from retailops.application.cancellation import CancellationError, cancel_run
 from retailops.application.canonical import digest_payload
 from retailops.application.dispatch import create_dispatch_for_run, publish_dispatch
+from retailops.application.evidence import SCOPE_NONE
 from retailops.application.findings import (
     FINDING_SOURCE_TYPE,
     latest_findings,
@@ -63,6 +64,8 @@ class FindingResponse(BaseModel):
     # True when the finding carries an interpretation that is not established.
     hypothesis: bool
     data: dict[str, Any]
+    # Records of the same run that this finding is based on.
+    evidence_ids: list[str]
 
 
 class ProposalRef(BaseModel):
@@ -77,6 +80,7 @@ class RunDetailResponse(RunResponse):
 
 
 class EvidenceResponse(BaseModel):
+    schema_version: int
     evidence_id: str
     run_id: str
     source_type: str
@@ -85,7 +89,7 @@ class EvidenceResponse(BaseModel):
     # Digest of the stored record, not of the sanitized payload below.
     content_sha256: str
     scope: list[str]
-    locator: str | None
+    locator: str
     payload: dict[str, Any]
 
 
@@ -126,16 +130,23 @@ def _evidence_rows(session: Session, run_id: str) -> list[EvidenceRow]:
 
 def _in_scope(row: EvidenceRow, principal: Principal) -> bool:
     """Regions are reloaded per request, so a lost region hides old records."""
-    return all(principal.allows_region(region) for region in row.scope)
+    return row.scope == [SCOPE_NONE] or all(
+        principal.allows_region(region) for region in row.scope
+    )
 
 
-def _to_finding(row: EvidenceRow) -> FindingResponse:
+def _to_finding(row: EvidenceRow, readable_ids: set[str]) -> FindingResponse:
     data = project_finding(row.payload)
     return FindingResponse(
         evidence_id=row.evidence_id,
         type=data.pop("type"),
         hypothesis=data.get("causal_claim") is False,
         data=data,
+        evidence_ids=[
+            reference
+            for reference in row.payload.get("evidence_ids", [])
+            if reference in readable_ids
+        ],
     )
 
 
@@ -280,6 +291,8 @@ def get_run(
     session: Annotated[Session, Depends(get_session)],
 ) -> RunDetailResponse:
     row = _readable_run(session, run_id, principal)
+    records = _evidence_rows(session, run_id)
+    readable_ids = {r.evidence_id for r in records if _in_scope(r, principal)}
     proposals = session.scalars(
         select(ProposalRow)
         .where(ProposalRow.run_id == run_id)
@@ -289,9 +302,9 @@ def get_run(
         **_to_response(row).model_dump(),
         outcome=row.outcome,
         findings=[
-            _to_finding(record)
-            for record in latest_findings(_evidence_rows(session, run_id))
-            if _in_scope(record, principal)
+            _to_finding(record, readable_ids)
+            for record in latest_findings(records)
+            if record.evidence_id in readable_ids
         ],
         proposals=[
             ProposalRef(proposal_id=p.proposal_id, status=p.status) for p in proposals
@@ -310,6 +323,7 @@ def get_run_evidence(
     return EvidenceListResponse(
         items=[
             EvidenceResponse(
+                schema_version=record.schema_version,
                 evidence_id=record.evidence_id,
                 run_id=record.run_id,
                 source_type=record.source_type,
@@ -321,7 +335,7 @@ def get_run_evidence(
                 payload=(
                     project_finding(record.payload)
                     if record.source_type == FINDING_SOURCE_TYPE
-                    else {}
+                    else record.payload  # sanitized before it was stored
                 ),
             )
             for record in _evidence_rows(session, run_id)

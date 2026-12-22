@@ -2,8 +2,8 @@
 
 Only fields listed here leave the server. Error details can carry provider or
 validation text, so an error exposes its code alone; an unknown type exposes
-nothing but its name. The tool-call ids inside a stored finding are dropped
-because those tool results are not persisted and could not be resolved.
+nothing but its name. The evidence references of a finding are not part of its
+data: the API returns those that resolve to a record the caller may read.
 """
 
 from collections.abc import Iterable

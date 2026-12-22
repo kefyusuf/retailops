@@ -21,7 +21,8 @@
       "enum": [
         "tool",
         "rag",
-        "execution"
+        "execution",
+        "agent_finding"
       ]
     },
     "source_id": {

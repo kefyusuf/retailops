@@ -30,6 +30,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "jsonschema>=4.26.0",
     "locust>=2.48.0",
     "mypy",
     "pip-audit>=2.10.1",

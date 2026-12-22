@@ -31,6 +31,7 @@ from retailops.application.dispatch import (
     record_evidence,
     renew_dispatch_lease,
 )
+from retailops.application.evidence import record_scope
 from retailops.application.memory import (
     append_session_summary_in_session,
     record_episode_in_session,
@@ -284,6 +285,19 @@ def run_dispatch_once(
             session.rollback()
             return DispatchResult("STALE_LEASE", run_id=run_id, outcome=outcome.outcome)
 
+        scope = record_scope(principal)
+        for result in outcome.evidence_records:
+            record_evidence(
+                session,
+                run_id=run_id,
+                evidence_id=result["evidence_id"],
+                source_type=result["source_type"],
+                source_id=result["source_id"],
+                locator=result["locator"],
+                payload=result["payload"],
+                scope=scope,
+                observed_at=datetime.fromisoformat(result["observed_at"]),
+            )
         for finding in outcome.findings:
             record_evidence(
                 session,
@@ -291,7 +305,7 @@ def run_dispatch_once(
                 source_type="agent_finding",
                 source_id=str(finding.get("type", "finding")),
                 payload=finding,
-                scope=sorted(principal.regions),
+                scope=scope,
                 observed_at=moment,
             )
         # Memory references (never authority): episode + session summary.
