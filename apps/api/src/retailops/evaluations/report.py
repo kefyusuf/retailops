@@ -65,11 +65,17 @@ def live_provider_config(settings: Any) -> tuple[bool, str, str, bool]:
             "openai",
             False,
         )
+    if (
+        provider_name == "deepseek"
+        and getattr(settings, "deepseek_api_key", None) is not None
+    ):
+        return (True, str(settings.deepseek_model), "deepseek", False)
     return (
         False,
         str(getattr(settings, "llm_model", "gpt-4.1-mini")),
-        "live repeats require RETAILOPS_LLM_PROVIDER=ollama (local, keyless) "
-        "or openai with RETAILOPS_OPENAI_API_KEY",
+        "live repeats require RETAILOPS_LLM_PROVIDER=ollama (local, keyless), "
+        "openai with RETAILOPS_OPENAI_API_KEY or deepseek with "
+        "RETAILOPS_DEEPSEEK_API_KEY",
         False,
     )
 

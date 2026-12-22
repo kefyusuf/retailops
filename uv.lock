@@ -1811,6 +1811,7 @@ dev = [
     { name = "mypy" },
     { name = "pip-audit" },
     { name = "pytest" },
+    { name = "pyyaml" },
     { name = "ruff" },
 ]
 
@@ -1842,6 +1843,7 @@ dev = [
     { name = "mypy" },
     { name = "pip-audit", specifier = ">=2.10.1" },
     { name = "pytest" },
+    { name = "pyyaml", specifier = ">=6.0.5" },
     { name = "ruff" },
 ]
 

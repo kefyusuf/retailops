@@ -61,6 +61,9 @@ services:
       RETAILOPS_MOCK_ERP_URL: http://mock-erp:8000
       RETAILOPS_REDIS_URL: redis://redis:6379/0
       RETAILOPS_OTEL_EXPORTER_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      # Ingestion (api) and retrieval (worker) must use the same embeddings.
+      RETAILOPS_EMBEDDING_PROVIDER: ${RETAILOPS_EMBEDDING_PROVIDER:-fake}
+      RETAILOPS_OLLAMA_BASE_URL: ${RETAILOPS_OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -120,6 +123,12 @@ services:
       RETAILOPS_MOCK_ERP_URL: http://mock-erp:8000
       RETAILOPS_AUTH_SECRET: ${RETAILOPS_AUTH_SECRET:-change-me-local-auth-secret}
       RETAILOPS_OTEL_EXPORTER_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      RETAILOPS_LLM_PROVIDER: ${RETAILOPS_LLM_PROVIDER:-fake}
+      RETAILOPS_DEEPSEEK_API_KEY: ${RETAILOPS_DEEPSEEK_API_KEY:-}
+      RETAILOPS_DEEPSEEK_MODEL: ${RETAILOPS_DEEPSEEK_MODEL:-deepseek-flash}
+      # Ingestion (api) and retrieval (worker) must use the same embeddings.
+      RETAILOPS_EMBEDDING_PROVIDER: ${RETAILOPS_EMBEDDING_PROVIDER:-fake}
+      RETAILOPS_OLLAMA_BASE_URL: ${RETAILOPS_OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
     depends_on:
       postgres:
         condition: service_healthy

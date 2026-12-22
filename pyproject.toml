@@ -35,6 +35,7 @@ dev = [
     "mypy",
     "pip-audit>=2.10.1",
     "pytest",
+    "pyyaml>=6.0.5",
     "ruff",
 ]
 
