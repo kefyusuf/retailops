@@ -79,3 +79,26 @@ def test_free_text_is_redacted() -> None:
         {"type": "insufficient_evidence", "detail": "failed with sk-abcdefghijklmnop"}
     )
     assert "sk-abcdefghijklmnop" not in projected["detail"]
+
+
+def test_transfer_suggestion_exposes_only_known_stock_figures() -> None:
+    stock = {
+        "units_now": 2,
+        "sold_in_window": 28,
+        "units_after": 28,
+        "days_now": "1/2",
+        "days_after": "7",
+    }
+    projected = project_finding(
+        {
+            "type": "proposal_candidate",
+            "source_stock": {**stock, "raw_prompt": "x"},
+            "target_stock": stock,
+        }
+    )
+    assert projected["source_stock"] == stock
+    assert projected["target_stock"] == stock
+    assert project_finding({"type": "proposal_candidate", "sku": "S"}) == {
+        "type": "proposal_candidate",
+        "sku": "S",
+    }

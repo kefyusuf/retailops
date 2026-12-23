@@ -512,3 +512,61 @@ def test_approvals_api_flow(env) -> None:
         json={"decision": "REJECTED", "payload_hash": digest},
     )
     assert again.status_code == 409
+
+
+def test_approval_shows_the_stock_behind_the_proposal(env) -> None:
+    now = datetime.now(UTC)
+    with env() as session:
+        run = RunRow(
+            run_id="run_stock_1",
+            actor_id="analyst-ist",
+            status="PENDING",
+            normalized_request="Transfer SKU-1042 from IST-002 to IST-001",
+            state_version=1,
+        )
+        session.add(run)
+        session.flush()
+        job_id = create_dispatch_for_run(session, run).job_id
+        session.commit()
+    run_dispatch_once(
+        env,
+        job_id=job_id,
+        worker_id="w1",
+        graph_factory=_graph_factory,
+        now=now,
+        store_region_resolver=resolver,
+    )
+    # A proposal without stored findings, as in runs of older releases.
+    old_id, _ = _run_with_proposal(env, run_id="run_stock_old", now=now)
+    client = TestClient(
+        create_app(
+            Settings(environment="test", auth_secret="test-auth-secret"),
+            session_factory=env,
+            publish_dispatch=False,
+            store_region_resolver=resolver,
+        )
+    )
+
+    def get(user: str, path: str):
+        token = client.post(
+            "/auth/token", json={"user_id": user, "password": PASSWORD}
+        ).json()["access_token"]
+        return client.get(path, headers={"Authorization": f"Bearer {token}"})
+
+    pending = get("manager-ist", "/approvals?pending=true").json()
+    by_run = {p["run_id"]: p for p in pending}
+    stock = by_run["run_stock_1"]["stock"]
+    assert stock["target"]["units_now"] == 2
+    assert stock["target"]["days_after"] == "7"
+    assert stock["source"]["units_after"] == 74
+    assert stock["sales_until"] == "2026-12-06"
+    assert "source_stock" not in by_run["run_stock_1"]["payload"]
+    assert by_run["run_stock_old"]["stock"] is None
+
+    path = f"/approvals/{by_run['run_stock_1']['proposal_id']}"
+    assert get("manager-ist", path).json()["stock"] == stock
+    assert get("manager-ank", path).status_code == 404
+    assert get("manager-ank", "/approvals?pending=true").json() == []
+
+    [ref] = get("analyst-ist", "/runs/run_stock_1").json()["proposals"]
+    assert ref["expires_at"] == by_run["run_stock_1"]["expires_at"]
