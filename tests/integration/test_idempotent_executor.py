@@ -14,6 +14,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 from mock_erp.app import create_app as create_erp_app
+from retailops.api.app import create_app
 from retailops.application.approvals import (
     ProposalPayload,
     create_proposal,
@@ -23,6 +24,7 @@ from retailops.application.dispatch import create_dispatch_for_run
 from retailops.application.executor import ExecutorService
 from retailops.application.principal import Principal
 from retailops.application.run_worker import run_dispatch_once
+from retailops.config import Settings
 from retailops.domain.fixtures import load_fixtures
 from retailops.infrastructure.app_models import (
     AppBase,
@@ -394,3 +396,86 @@ def test_worker_executes_approved_via_executor(env) -> None:
     assert result.status == "COMPLETED"
     assert result.outcome == "transfer_requested"
     assert _erp_request_count(erp_engine) == 1
+
+
+def _proposal_ref(factory, run_id: str, user_id: str = "analyst-ist"):
+    client = TestClient(
+        create_app(
+            Settings(environment="test", auth_secret="test-auth-secret"),
+            session_factory=factory,
+            publish_dispatch=False,
+        )
+    )
+    token = client.post(
+        "/auth/token", json={"user_id": user_id, "password": "pw-test"}
+    ).json()["access_token"]
+    response = client.get(
+        f"/runs/{run_id}", headers={"Authorization": f"Bearer {token}"}
+    )
+    if response.status_code != 200:
+        return response.status_code
+    [proposal] = response.json()["proposals"]
+    return proposal
+
+
+def test_run_detail_shows_decision_and_verified_request(env) -> None:
+    factory, _, erp_client = env
+    pid = _approved_proposal(factory)
+    before = _proposal_ref(factory, "run_exec_1")
+    assert before["status"] == "APPROVED"
+    assert before["transfer"] is None
+
+    result = _executor(factory, erp_client).execute_approved("run_exec_1")
+    proposal = _proposal_ref(factory, "run_exec_1")
+    assert proposal["proposal_id"] == pid
+    assert proposal["status"] == "EXECUTED"
+    decision = proposal["decision"]
+    assert decision["decision"] == "APPROVED"
+    assert decision["approver_id"] == "manager-ist"
+    assert datetime.fromisoformat(decision["decided_at"]) == NOW
+    assert proposal["transfer"] == {
+        "status": "VERIFIED",
+        "request_id": result.request_id,
+    }
+    assert _proposal_ref(factory, "run_exec_1", "analyst-ank") == 404
+
+
+def test_run_detail_has_no_request_id_while_unconfirmed(env) -> None:
+    factory, _, erp_client = env
+    _approved_proposal(factory)
+    _executor(
+        factory, erp_client, transport=CommitThenTimeoutTransport(erp_client)
+    ).execute_approved("run_exec_1")
+    assert _proposal_ref(factory, "run_exec_1")["transfer"] == {
+        "status": "RECONCILING",
+        "request_id": None,
+    }
+
+
+def test_run_detail_of_an_undecided_proposal(env) -> None:
+    factory, _, _ = env
+    with factory() as session:
+        session.add(
+            RunRow(
+                run_id="run_undecided",
+                actor_id="analyst-ist",
+                status="WAITING_FOR_APPROVAL",
+                normalized_request="Transfer SKU-1042",
+                state_version=1,
+            )
+        )
+        session.flush()
+        create_proposal(
+            session,
+            run_id="run_undecided",
+            proposer=ANALYST,
+            payload=_payload(),
+            store_region_resolver=resolver,
+            citations=["chunk-1"],
+            now=NOW,
+        )
+        session.commit()
+    proposal = _proposal_ref(factory, "run_undecided")
+    assert proposal["status"] == "PENDING"
+    assert proposal["decision"] is None
+    assert proposal["transfer"] is None
