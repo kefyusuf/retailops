@@ -18,6 +18,7 @@ import { headline, stoppedByPolicy, storeName, transferOf } from "../lib/run";
 import { useStoreNames } from "../lib/stores";
 import { useAuthStore } from "../store/auth";
 import RunTable from "./RunTable.vue";
+import StatusPill from "./StatusPill.vue";
 import StockShelf from "./StockShelf.vue";
 import WholeWords from "./WholeWords.vue";
 
@@ -127,6 +128,10 @@ onMounted(async () => {
     class="card hero"
   >
     <div>
+      <StatusPill
+        v-if="main && !pending"
+        :status="main.status"
+      />
       <h1><WholeWords :text="hero.title" /></h1>
       <p class="muted">
         {{ hero.text }}

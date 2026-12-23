@@ -62,6 +62,13 @@ describe("OverviewView", () => {
     expect(wrapper.text()).toContain("does not move stock");
   });
 
+  it("shows that a suggestion was rejected", async () => {
+    const wrapper = await open("analyst", [
+      run({ status: "REJECTED", findings: [transfer()], proposals: [proposal({ status: "REJECTED" })] }),
+    ]);
+    expect(wrapper.get(".hero").text()).toContain("Rejected");
+  });
+
   it("tells a new user how to start", async () => {
     const wrapper = await open("analyst", []);
     expect(wrapper.get("h1").text()).toBe("Start your first run");
