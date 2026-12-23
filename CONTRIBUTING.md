@@ -1,5 +1,5 @@
 # Contributing
-Read AGENTS.md and the current authorized work unit. Keep changes small and traceable; link tests and evidence; request explicit approval for scope/contract changes. No AI attribution. Code formatting, typed contracts and test gates are defined in M0. Licensing and public contribution terms require owner decision before public release.
+Read AGENTS.md and the current authorized work unit. Keep changes small and traceable; link tests and evidence; request explicit approval for scope/contract changes. No AI attribution. Code formatting, typed contracts and test gates are defined in M0. The project is released under the [MIT License](LICENSE).
 
 ## Local development (Python 3.13 + uv)
 
