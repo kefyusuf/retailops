@@ -115,6 +115,10 @@ as licence to run EOL Node. Node 22 LTS ends 2027-04-30; **Node 24 LTS (Krypton)
 Local Node is v26.8.2 — valid LTS, but it is **not** the recommended CI pin (§7 proposes
 24 LTS as the proven middle; ecosystem lag is the same argument as Python 3.14).
 TypeScript 7.0.2 is a new major; `vue-tsc` peer range admits it textually, but actual
+The web UI bundles the Schibsted Grotesk font (`@fontsource-variable/schibsted-grotesk`
+5.3.1, SIL Open Font License 1.1), so it loads nothing from other hosts. `@axe-core/playwright`
+4.14.1 (MPL-2.0) runs the accessibility checks and is a development dependency only.
+
 Vue SFC type-check compatibility is unproven until the frontend scaffold (M6.1) and must
 be verified there, falling back to the latest proven 5.x/6.x line if needed.
 Pinia/vue-router exist (MIT) but no frontend state/routing decision is recorded in the

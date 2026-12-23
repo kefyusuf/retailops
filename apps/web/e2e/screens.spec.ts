@@ -64,7 +64,11 @@ test("every screen passes the accessibility checks in both themes", async ({ pag
 
 test("the keyboard reaches the content first and the theme is remembered", async ({ page }) => {
   await login(page, "manager-ank");
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  // Start at the top of the page, as after a page load.
+  await page.evaluate(() => {
+    document.body.tabIndex = -1;
+    document.body.focus();
+  });
   await page.keyboard.press("Tab");
   const skip = page.getByRole("link", { name: "Skip to content" });
   await expect(skip).toBeFocused();
@@ -82,7 +86,10 @@ test("the UI loads nothing from other hosts", async ({ page, baseURL }) => {
     if (!request.url().startsWith(baseURL!) && !request.url().startsWith("data:")) foreign.push(request.url());
   });
   await page.goto("/login");
-  await page.evaluate(() => document.fonts.ready);
-  expect(await page.evaluate(() => document.fonts.check('16px "Schibsted Grotesk Variable"'))).toBe(true);
+  const loaded = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].filter((font) => font.status === "loaded").map((font) => font.family);
+  });
+  expect(loaded.join()).toContain("Schibsted Grotesk Variable");
   expect(foreign).toEqual([]);
 });

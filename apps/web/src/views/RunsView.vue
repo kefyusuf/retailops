@@ -147,29 +147,36 @@ onUnmounted(() => controller?.abort());
     {{ error }}
   </div>
   <section class="card">
-    <table>
-      <thead>
-        <tr><th>Run</th><th>Status</th><th>Created</th></tr>
-      </thead>
-      <tbody>
-        <tr
-          v-for="run in runs"
-          :key="run.run_id"
-        >
-          <td>
-            <button
-              type="button"
-              class="secondary mono"
-              @click="selectRun(run)"
-            >
-              {{ run.run_id }}
-            </button>
-          </td>
-          <td>{{ run.status }}</td>
-          <td>{{ run.created_at }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div
+      class="table-scroll"
+      tabindex="0"
+      role="region"
+      aria-label="Runs"
+    >
+      <table>
+        <thead>
+          <tr><th>Run</th><th>Status</th><th>Created</th></tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="run in runs"
+            :key="run.run_id"
+          >
+            <td>
+              <button
+                type="button"
+                class="secondary mono"
+                @click="selectRun(run)"
+              >
+                {{ run.run_id }}
+              </button>
+            </td>
+            <td>{{ run.status }}</td>
+            <td>{{ run.created_at }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <p v-if="!runs.length">
       No runs yet. Create one in the Workspace.
     </p>
