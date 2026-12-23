@@ -74,7 +74,7 @@ the [release notes](docs/RELEASE.md#traces-exact-opt-in-verification-troubleshoo
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
   web["Web UI<br/>Vue 3"]
   api["API<br/>FastAPI"]
   worker["Worker<br/>LangGraph"]
