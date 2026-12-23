@@ -74,27 +74,26 @@ the [release notes](docs/RELEASE.md#traces-exact-opt-in-verification-troubleshoo
 ## Architecture
 
 ```mermaid
-flowchart TB
-  user(["Analyst or regional manager"])
-  subgraph system["RetailOps AI"]
-    web["Web UI<br/>Vue 3, nginx"]
-    api["API<br/>FastAPI"]
-    worker["Worker<br/>Celery, LangGraph"]
-    queue[["Queue<br/>Redis"]]
-    db[("Database<br/>PostgreSQL, pgvector")]
-  end
-  erp["Mock ERP<br/>separate service and database"]
-  llm["Model provider<br/>fake by default; Ollama, vLLM,<br/>OpenAI or DeepSeek"]
+flowchart LR
+  web["Web UI<br/>Vue 3"]
+  api["API<br/>FastAPI"]
+  worker["Worker<br/>LangGraph"]
+  db[("PostgreSQL<br/>pgvector")]
+  erp["Mock ERP"]:::external
+  llm["Model provider"]:::external
 
-  user --> web
-  web -->|REST, event stream| api
-  api -->|runs, approvals| db
-  api -->|run id| queue
-  queue --> worker
-  worker -->|state, evidence, policy search| db
+  web -->|REST, events| api
+  api -->|run id over Redis| worker
+  api --> db
+  worker --> db
+  worker -->|stock, sales, request| erp
   worker -->|choose route| llm
-  worker -->|read stock and sales,<br/>create approved request| erp
+  classDef external stroke-dasharray: 5 4
 ```
+
+Dashed boxes are outside the core system. The mock ERP is a separate service with its
+own database. The model provider is a fake by default and can be Ollama, vLLM, OpenAI
+or DeepSeek.
 
 PostgreSQL holds the truth about runs, approvals and evidence. Redis only carries run
 ids, so a lost message does not lose a run. More detail:
