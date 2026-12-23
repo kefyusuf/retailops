@@ -39,6 +39,7 @@ from retailops.infrastructure.app_models import (
     RunEventRow,
     RunRow,
 )
+from retailops.infrastructure.redaction import redact_text
 
 router = APIRouter(tags=["runs"])
 
@@ -59,6 +60,8 @@ class RunCreateRequest(BaseModel):
 class RunResponse(BaseModel):
     run_id: str
     status: str
+    outcome: str | None
+    request_text: str
     request_digest: str | None
     created_at: datetime
 
@@ -88,12 +91,12 @@ class TransferRef(BaseModel):
 class ProposalRef(BaseModel):
     proposal_id: str
     status: str
+    expires_at: datetime
     decision: ProposalDecision | None
     transfer: TransferRef | None
 
 
 class RunDetailResponse(RunResponse):
-    outcome: str | None
     findings: list[FindingResponse]
     proposals: list[ProposalRef]
 
@@ -125,6 +128,8 @@ def _to_response(row: RunRow) -> RunResponse:
     return RunResponse(
         run_id=row.run_id,
         status=row.status,
+        outcome=row.outcome,
+        request_text=redact_text(row.normalized_request),
         request_digest=row.request_digest,
         created_at=row.created_at,
     )
@@ -194,6 +199,7 @@ def _to_proposal_ref(
     return ProposalRef(
         proposal_id=proposal.proposal_id,
         status=proposal.status,
+        expires_at=proposal.expires_at.astimezone(UTC),
         decision=decision,
         transfer=transfer,
     )
@@ -354,7 +360,6 @@ def get_run(
     ).all()
     return RunDetailResponse(
         **_to_response(row).model_dump(),
-        outcome=row.outcome,
         findings=[
             _to_finding(record, readable_ids)
             for record in latest_findings(records)

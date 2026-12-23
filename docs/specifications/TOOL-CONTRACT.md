@@ -9,7 +9,7 @@ Version 1. Registry static, per-agent allowlist. Gateway receives authenticated 
 | compare_store_sales | store_ids, sku optional, current_start/current_end | equal prior/current totals, relative_change nullable, completeness |
 | get_order_status | order_id | status, store_id, updated_at; no customer PII |
 | search_company_policies | query <= 500 chars, top_k 1..5 | approved active document/version/chunk/text/source metadata |
-| calculate_stock_transfer | sku, source_store_id, target_store_id | deterministic transfer qty, version refs, rule version, rationale codes |
+| calculate_stock_transfer | sku, source_store_id, target_store_id | deterministic transfer qty, stock of both stores before and after, version refs, rule version, rationale codes |
 | create_transfer_request | approved operation envelope from server only | ERP request ID, status, operation key; not an inventory mutation |
 | get_transfer_status | operation_key | request ID/status/payload hash or explicit not-found/unknown |
 

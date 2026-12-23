@@ -1,7 +1,7 @@
 """Approval queue + decision endpoints (manager-only, digest-bound)."""
 
 from dataclasses import asdict
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -14,16 +14,26 @@ from retailops.api.problems import ApiProblem
 from retailops.application.approvals import (
     ApprovalError,
     ProposalPayload,
+    ProposalRecord,
     decide_proposal,
     expire_proposals,
     get_proposal_record,
     list_pending_proposals,
+    proposal_stock,
 )
 from retailops.application.dispatch import publish_dispatch
 from retailops.application.principal import Principal
 from retailops.infrastructure.app_models import DispatchJobRow, ProposalRow
+from retailops.tools.contracts import StoreStockResult
 
 router = APIRouter(tags=["approvals"])
+
+
+class ProposalStock(BaseModel):
+    source: StoreStockResult
+    target: StoreStockResult
+    # Last business day of the sales window.
+    sales_until: date
 
 
 class ProposalResponse(BaseModel):
@@ -34,6 +44,8 @@ class ProposalResponse(BaseModel):
     payload_hash: str
     status: str
     expires_at: datetime
+    # Context for the decision; not part of the signed payload.
+    stock: ProposalStock | None
 
 
 class DecisionRequest(BaseModel):
@@ -53,16 +65,28 @@ class DecisionResponse(BaseModel):
     dispatch_generation: int | None = None
 
 
-def _to_response(record) -> ProposalResponse:  # type: ignore[no-untyped-def]
-    return ProposalResponse(
-        proposal_id=record.proposal_id,
-        run_id=record.run_id,
-        proposer_id=record.proposer_id,
-        payload=record.payload,
-        payload_hash=record.payload_hash,
-        status=record.status,
-        expires_at=record.expires_at,
-    )
+def _to_responses(
+    session: Session, records: list[ProposalRecord]
+) -> list[ProposalResponse]:
+    """Only for records that the caller may read."""
+    stock = proposal_stock(session, records)
+    return [
+        ProposalResponse(
+            proposal_id=record.proposal_id,
+            run_id=record.run_id,
+            proposer_id=record.proposer_id,
+            payload=record.payload,
+            payload_hash=record.payload_hash,
+            status=record.status,
+            expires_at=record.expires_at,
+            stock=(
+                ProposalStock.model_validate(stock[record.proposal_id])
+                if record.proposal_id in stock
+                else None
+            ),
+        )
+        for record in records
+    ]
 
 
 def _convert(exc: ApprovalError) -> ApiProblem:
@@ -93,7 +117,7 @@ def list_approvals(
                 session, principal, store_region_resolver=resolver, now=now
             )
             session.commit()
-            return [_to_response(r) for r in records]
+            return _to_responses(session, records)
         expire_proposals(session, now=now)
         session.commit()
     except ApprovalError as exc:
@@ -102,7 +126,7 @@ def list_approvals(
     rows = session.scalars(
         select(ProposalRow).order_by(ProposalRow.created_at.desc()).limit(100)
     ).all()
-    visible: list[ProposalResponse] = []
+    visible: list[ProposalRecord] = []
     for row in rows:
         record = get_proposal_record(session, row.proposal_id)
         if record is None:
@@ -113,8 +137,8 @@ def list_approvals(
         }
         if not all(r is not None and principal.allows_region(r) for r in regions):
             continue
-        visible.append(_to_response(record))
-    return visible
+        visible.append(record)
+    return _to_responses(session, visible)
 
 
 @router.get("/approvals/{proposal_id}", response_model=ProposalResponse)
@@ -128,7 +152,7 @@ def get_approval(
     if record is None:
         raise ApiProblem(404, "NOT_FOUND", "Not Found", "proposal not found")
     if principal.is_admin or principal.user_id == record.proposer_id:
-        return _to_response(record)
+        return _to_responses(session, [record])[0]
     resolver = request.app.state.store_region_resolver
     regions = {
         resolver(record.payload.source_store_id),
@@ -137,7 +161,7 @@ def get_approval(
     if principal.role == "manager" and all(
         r is not None and principal.allows_region(r) for r in regions
     ):
-        return _to_response(record)
+        return _to_responses(session, [record])[0]
     raise ApiProblem(404, "NOT_FOUND", "Not Found", "proposal not found")
 
 

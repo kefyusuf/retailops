@@ -142,6 +142,15 @@ class OrderResult(BaseModel):
     updated_at: datetime
 
 
+class StoreStockResult(BaseModel):
+    units_now: int
+    sold_in_window: int
+    units_after: int
+    # Exact ratios such as "1/2"; null when nothing was sold.
+    days_now: str | None
+    days_after: str | None
+
+
 class TransferCalculationResult(BaseModel):
     sku: str
     source_store_id: str
@@ -155,6 +164,8 @@ class TransferCalculationResult(BaseModel):
     target_inventory_version: int
     window_end: date
     window_start: date
+    source_stock: StoreStockResult | None
+    target_stock: StoreStockResult | None
 
 
 class CitationOut(BaseModel):

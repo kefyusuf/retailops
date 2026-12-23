@@ -12,6 +12,7 @@ export default defineConfig({
       "/approvals": "http://127.0.0.1:8000",
       "/documents": "http://127.0.0.1:8000",
       "/evaluations": "http://127.0.0.1:8000",
+      "/stores": "http://127.0.0.1:8000",
     },
   },
   test: {

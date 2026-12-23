@@ -25,8 +25,12 @@ from retailops.api.evaluations import router as evaluations_router
 from retailops.api.health import router as health_router
 from retailops.api.problems import ApiProblem, problem_body, problem_response
 from retailops.api.runs import router as runs_router
+from retailops.api.stores import router as stores_router
 from retailops.config import Settings
-from retailops.infrastructure.erp_client import make_store_region_resolver
+from retailops.infrastructure.erp_client import (
+    make_store_directory,
+    make_store_region_resolver,
+)
 
 
 @asynccontextmanager
@@ -38,6 +42,7 @@ def create_app(
     settings: Settings | None = None,
     session_factory: Any = None,
     store_region_resolver: Callable[[str], str | None] | None = None,
+    store_directory: Callable[[], list[dict[str, Any]]] | None = None,
     dispatch_publisher: Callable[[str, int], bool] | None = None,
     publish_dispatch: bool = True,
     sse_poll_seconds: float = 0.5,
@@ -57,6 +62,9 @@ def create_app(
     app.state.session_factory = session_factory
     app.state.store_region_resolver = (
         store_region_resolver or make_store_region_resolver(resolved.mock_erp_url)
+    )
+    app.state.store_directory = store_directory or make_store_directory(
+        resolved.mock_erp_url
     )
     app.state.sse_poll_seconds = sse_poll_seconds
     app.state.sse_access_check_seconds = sse_access_check_seconds
@@ -129,4 +137,5 @@ def create_app(
     app.include_router(documents_router)
     app.include_router(approvals_router)
     app.include_router(evaluations_router)
+    app.include_router(stores_router)
     return app

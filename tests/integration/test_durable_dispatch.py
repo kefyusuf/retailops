@@ -512,6 +512,7 @@ def test_run_detail_uses_latest_pass_and_evidence_keeps_all(db) -> None:
         {
             "proposal_id": "prop_65",
             "status": "EXECUTED",
+            "expires_at": detail["proposals"][0]["expires_at"],
             "decision": None,
             "transfer": None,
         }
