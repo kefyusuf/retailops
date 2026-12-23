@@ -32,6 +32,14 @@ SSE emits state, safe tool summaries and terminal events, never raw prompts or p
 - Evidence items match `contracts/schemas/evidence.schema.json`. `source_type` is `tool`, `rag` or `agent_finding`.
 - The payload of a `tool` or `rag` item has `tool_version`, `argument_digest`, `result_code` (`OK` or an error code), `data_as_of`, `arguments` and `result`. `data_as_of` is the time of the oldest stock row or the last business day of the sales window, and null for policy searches and failed calls. Policy results are references without document text, and the search text is left out.
 
+## Proposal references
+
+Added after v0.3.0. Each entry of `proposals` in `GET /runs/{id}` has:
+
+- `proposal_id` and `status`.
+- `decision`: `decision` (`APPROVED` or `REJECTED`), `approver_id` and `decided_at`, or null while there is no decision.
+- `transfer`: `status` of the ERP write (`PENDING`, `SENT`, `RECONCILING`, `VERIFIED` or `FAILED`) and `request_id`, or null when no write was started. `request_id` is null until the request is verified by read-back. A verified request does not move stock.
+
 ## Not implemented in v0.3.0
 
 These stay requirements. The table above describes the target.

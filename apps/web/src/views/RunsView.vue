@@ -15,6 +15,7 @@ import {
 import { streamRunEvents, type SseEvent } from "../lib/sse";
 import { useAuthStore } from "../store/auth";
 import RunFindings from "./RunFindings.vue";
+import RunTransfer from "./RunTransfer.vue";
 
 const route = useRoute();
 const auth = useAuthStore();
@@ -197,6 +198,10 @@ onUnmounted(() => controller?.abort());
       :findings="detail.findings"
       :evidence="evidence"
       :status="detail.status"
+    />
+    <RunTransfer
+      v-if="detail"
+      :proposals="detail.proposals"
     />
     <h3>Events</h3>
     <ul>

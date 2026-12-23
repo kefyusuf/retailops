@@ -49,6 +49,9 @@ test("UC-03 manager approval completes exactly one transfer request", async ({ p
   await page.getByRole("link", { name: "Runs" }).click();
   await page.getByRole("button", { name: runId }).click();
   await expect(page.getByText("COMPLETED").first()).toBeVisible({ timeout: 180_000 });
+  const transfer = page.getByRole("region", { name: "Transfer request" });
+  await expect(transfer).toContainText("Approved by manager-ist", { timeout: 180_000 });
+  await expect(transfer).toContainText(/Request number: \S+/, { timeout: 180_000 });
 });
 
 test("manager rejection is terminal with no execution", async ({ page }) => {
@@ -65,6 +68,9 @@ test("manager rejection is terminal with no execution", async ({ page }) => {
   await page.getByRole("button", { name: runId }).click();
   await expect(page.getByText("REJECTED").first()).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("stream: finished")).toBeVisible();
+  const transfer = page.getByRole("region", { name: "Transfer request" });
+  await expect(transfer).toContainText("Rejected by manager-ist");
+  await expect(transfer).not.toContainText("Request number");
 });
 
 test("runs SSE reconnects after a dropped connection without duplicates", async ({ page }) => {
