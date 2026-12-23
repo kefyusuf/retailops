@@ -18,11 +18,14 @@ vi.mock("../api/client", () => {
   }
   return {
     ApiError,
+    listStores: vi.fn(async () => []),
     listRuns: vi.fn(async () => {
       throw new ApiError(503, "DATABASE_NOT_CONFIGURED", "database unavailable");
     }),
   };
 });
+
+vi.mock("vue-router", () => ({ useRoute: () => ({ query: {} }) }));
 
 describe("RunsView", () => {
   it("shows API errors instead of a blank list", async () => {

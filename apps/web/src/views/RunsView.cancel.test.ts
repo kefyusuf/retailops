@@ -2,8 +2,9 @@ import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { cancelRun, getRun, listRuns, type RunDetail } from "../api/client";
+import { cancelRun, getRun } from "../api/client";
 import { streamRunEvents } from "../lib/sse";
+import { finding, run } from "../test/fixtures";
 import RunsView from "./RunsView.vue";
 
 vi.mock("../api/client", () => ({
@@ -12,21 +13,21 @@ vi.mock("../api/client", () => ({
   getRun: vi.fn(),
   getRunEvidence: vi.fn(async () => ({ items: [] })),
   listRuns: vi.fn(),
+  listStores: vi.fn(async () => []),
 }));
 vi.mock("../lib/sse", () => ({ streamRunEvents: vi.fn() }));
-vi.mock("vue-router", () => ({ useRoute: () => ({ query: {} }) }));
+vi.mock("vue-router", () => ({ useRoute: () => ({ query: { run: "run_1" } }) }));
 
 function serve(status: string) {
-  const run = { run_id: "run_1", status, findings: [], proposals: [] } as unknown as RunDetail;
-  vi.mocked(getRun).mockResolvedValue(run);
-  vi.mocked(listRuns).mockResolvedValue({ items: [run], next_cursor: null });
-  return run;
+  const detail = run({ status, findings: [finding("inventory_risk", {})] });
+  vi.mocked(getRun).mockResolvedValue(detail);
+  return detail;
 }
 
 async function open() {
-  const wrapper = mount(RunsView, { global: { plugins: [createPinia()] } });
+  const wrapper = mount(RunsView, { global: { plugins: [createPinia()], stubs: { RouterLink: true } } });
   await flushPromises();
-  expect(wrapper.text()).toContain("Run detail");
+  expect(wrapper.text()).toContain("Technical details");
   return wrapper;
 }
 
@@ -58,7 +59,7 @@ describe("RunsView cancel button", () => {
     vi.mocked(cancelRun).mockResolvedValue(serve("CANCELLED"));
     await cancelButton(wrapper)!.trigger("click");
     await flushPromises();
-    expect(wrapper.text()).toContain("run_1 · CANCELLED");
+    expect(wrapper.text()).toContain("Status: CANCELLED");
     expect(cancelButton(wrapper)).toBeUndefined();
   });
 
@@ -69,7 +70,21 @@ describe("RunsView cancel button", () => {
     const { onEvent } = vi.mocked(streamRunEvents).mock.lastCall![0];
     onEvent({ id: 2, event: "RUN_COMPLETED", data: {} });
     await flushPromises();
-    expect(wrapper.text()).toContain("run_1 · COMPLETED");
+    expect(wrapper.text()).toContain("Status: COMPLETED");
     expect(cancelButton(wrapper)).toBeUndefined();
+  });
+});
+
+describe("RunsView detail", () => {
+  it("keeps ids, the raw status and the event log under technical details", async () => {
+    vi.mocked(streamRunEvents).mockReturnValue(new Promise(() => undefined));
+    serve("RUNNING");
+    const wrapper = await open();
+    vi.mocked(streamRunEvents).mock.lastCall![0].onEvent({ id: 1, event: "RUN_STARTED", data: { status: "RUNNING" } });
+    await flushPromises();
+    const technical = wrapper.get("details.technical").text();
+    for (const text of ["run_1", "Status: RUNNING", "ev_inventory_risk", '#1 RUN_STARTED {"status":"RUNNING"}']) {
+      expect(technical).toContain(text);
+    }
   });
 });
