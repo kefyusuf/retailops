@@ -22,9 +22,21 @@ export const router = createRouter({
   ],
 });
 
+// The page that was opened without a session. It stays in memory, so that a
+// link cannot choose where the user goes after signing in.
+let requestedPage = "";
+
+/** The page to show after signing in. */
+export function takeRequestedPage(): string {
+  const page = requestedPage || "/";
+  requestedPage = "";
+  return page;
+}
+
 router.beforeEach((to) => {
   const auth = useAuthStore();
   if (!auth.isAuthenticated && to.name !== "login") {
+    requestedPage = to.fullPath;
     return { name: "login" };
   }
   if (auth.isAuthenticated && to.name === "login") {
