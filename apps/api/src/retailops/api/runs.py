@@ -32,7 +32,9 @@ from retailops.application.findings import (
 )
 from retailops.application.principal import Principal
 from retailops.infrastructure.app_models import (
+    ApprovalRow,
     EvidenceRow,
+    OperationAttemptRow,
     ProposalRow,
     RunEventRow,
     RunRow,
@@ -71,9 +73,23 @@ class FindingResponse(BaseModel):
     evidence_ids: list[str]
 
 
+class ProposalDecision(BaseModel):
+    decision: str
+    approver_id: str
+    decided_at: datetime
+
+
+class TransferRef(BaseModel):
+    status: str
+    # Set only after the ERP request was read back and matched.
+    request_id: str | None
+
+
 class ProposalRef(BaseModel):
     proposal_id: str
     status: str
+    decision: ProposalDecision | None
+    transfer: TransferRef | None
 
 
 class RunDetailResponse(RunResponse):
@@ -150,6 +166,36 @@ def _to_finding(row: EvidenceRow, readable_ids: set[str]) -> FindingResponse:
             for reference in row.payload.get("evidence_ids", [])
             if reference in readable_ids
         ],
+    )
+
+
+def _to_proposal_ref(
+    proposal: ProposalRow,
+    approval: ApprovalRow | None,
+    attempt: OperationAttemptRow | None,
+) -> ProposalRef:
+    decision = None
+    if (
+        approval is not None
+        and approval.decision is not None
+        and approval.approver_id is not None
+        and approval.decided_at is not None
+    ):
+        decision = ProposalDecision(
+            decision=approval.decision,
+            approver_id=approval.approver_id,
+            decided_at=approval.decided_at.astimezone(UTC),
+        )
+    transfer = None
+    if attempt is not None:
+        transfer = TransferRef(
+            status=attempt.status, request_id=attempt.remote_request_id
+        )
+    return ProposalRef(
+        proposal_id=proposal.proposal_id,
+        status=proposal.status,
+        decision=decision,
+        transfer=transfer,
     )
 
 
@@ -296,8 +342,13 @@ def get_run(
     row = _readable_run(session, run_id, principal)
     records = _evidence_rows(session, run_id)
     readable_ids = {r.evidence_id for r in records if _in_scope(r, principal)}
-    proposals = session.scalars(
-        select(ProposalRow)
+    proposals = session.execute(
+        select(ProposalRow, ApprovalRow, OperationAttemptRow)
+        .outerjoin(ApprovalRow, ApprovalRow.proposal_id == ProposalRow.proposal_id)
+        .outerjoin(
+            OperationAttemptRow,
+            OperationAttemptRow.proposal_id == ProposalRow.proposal_id,
+        )
         .where(ProposalRow.run_id == run_id)
         .order_by(ProposalRow.created_at.desc(), ProposalRow.proposal_id)
     ).all()
@@ -309,9 +360,7 @@ def get_run(
             for record in latest_findings(records)
             if record.evidence_id in readable_ids
         ],
-        proposals=[
-            ProposalRef(proposal_id=p.proposal_id, status=p.status) for p in proposals
-        ],
+        proposals=[_to_proposal_ref(p, a, t) for p, a, t in proposals],
     )
 
 

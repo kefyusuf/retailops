@@ -508,7 +508,14 @@ def test_run_detail_uses_latest_pass_and_evidence_keeps_all(db) -> None:
     detail = client.get(f"/runs/{run_id}", headers=headers).json()
     assert [f["evidence_id"] for f in detail["findings"]] == [second, decline]
     assert [f["hypothesis"] for f in detail["findings"]] == [False, True]
-    assert detail["proposals"] == [{"proposal_id": "prop_65", "status": "EXECUTED"}]
+    assert detail["proposals"] == [
+        {
+            "proposal_id": "prop_65",
+            "status": "EXECUTED",
+            "decision": None,
+            "transfer": None,
+        }
+    ]
 
     items = client.get(f"/runs/{run_id}/evidence", headers=headers).json()["items"]
     assert items[0]["evidence_id"] == first

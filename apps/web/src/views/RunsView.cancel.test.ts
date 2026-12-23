@@ -17,7 +17,7 @@ vi.mock("../lib/sse", () => ({ streamRunEvents: vi.fn() }));
 vi.mock("vue-router", () => ({ useRoute: () => ({ query: {} }) }));
 
 function serve(status: string) {
-  const run = { run_id: "run_1", status, findings: [] } as unknown as RunDetail;
+  const run = { run_id: "run_1", status, findings: [], proposals: [] } as unknown as RunDetail;
   vi.mocked(getRun).mockResolvedValue(run);
   vi.mocked(listRuns).mockResolvedValue({ items: [run], next_cursor: null });
   return run;

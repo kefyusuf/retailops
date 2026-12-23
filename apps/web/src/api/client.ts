@@ -73,10 +73,17 @@ export interface EvidenceRecord {
   payload: Record<string, unknown>;
 }
 
+export interface ProposalRef {
+  proposal_id: string;
+  status: string;
+  decision: { decision: string; approver_id: string; decided_at: string } | null;
+  transfer: { status: string; request_id: string | null } | null;
+}
+
 export interface RunDetail extends RunSummary {
   outcome: string | null;
   findings: Finding[];
-  proposals: { proposal_id: string; status: string }[];
+  proposals: ProposalRef[];
 }
 
 export interface RunListResponse {
