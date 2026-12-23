@@ -1,6 +1,6 @@
 # Roadmap M0–M6
 
-21 sequential work units, seven milestones. Estimated 21 focused development days (aggressive target, not commitment). All statuses NOT_STARTED.
+21 sequential work units, seven milestones. Estimated 21 focused development days (aggressive target, not commitment). This is the original plan. All 21 work units are finished; the [ledger](../planning/work-units.json) records the evidence.
 
 | Milestone | Days | Work units | Exit |
 |---|---:|---|---|
