@@ -53,8 +53,23 @@ export interface TokenResponse {
 export interface RunSummary {
   run_id: string;
   status: string;
+  outcome: string | null;
+  request_text: string;
   request_digest: string | null;
   created_at: string;
+}
+
+export interface StoreStock {
+  units_now: number;
+  sold_in_window: number;
+  units_after: number;
+  days_now: string | null;
+  days_after: string | null;
+}
+
+export interface Store {
+  store_id: string;
+  name: string;
 }
 
 export interface Finding {
@@ -76,12 +91,12 @@ export interface EvidenceRecord {
 export interface ProposalRef {
   proposal_id: string;
   status: string;
+  expires_at: string;
   decision: { decision: string; approver_id: string; decided_at: string } | null;
   transfer: { status: string; request_id: string | null } | null;
 }
 
 export interface RunDetail extends RunSummary {
-  outcome: string | null;
   findings: Finding[];
   proposals: ProposalRef[];
 }
@@ -110,6 +125,7 @@ export interface Proposal {
   payload_hash: string;
   status: string;
   expires_at: string;
+  stock: { source: StoreStock; target: StoreStock; sales_until: string } | null;
 }
 
 export interface DecisionRecord {
@@ -162,6 +178,10 @@ export function login(userId: string, password: string): Promise<TokenResponse> 
     method: "POST",
     body: JSON.stringify({ user_id: userId, password }),
   });
+}
+
+export function listStores(): Promise<Store[]> {
+  return request<Store[]>("/stores");
 }
 
 export function listRuns(): Promise<RunListResponse> {

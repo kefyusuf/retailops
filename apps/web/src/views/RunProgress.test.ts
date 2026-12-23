@@ -26,6 +26,13 @@ describe("RunProgress", () => {
     expect(wrapper.text()).toContain("Analysis finished");
   });
 
+  it("says that no manager was asked when the policy check stopped the transfer", () => {
+    const policy = finding("policy_decision", { decision: "not_eligible" });
+    const text = mounted(run({ findings: [transfer(), policy] })).text();
+    expect(text).toContain("Stopped by the policy check");
+    expect(text).not.toContain("Waiting");
+  });
+
   it.each([
     ["PENDING", "Waiting to start"],
     ["RUNNING", "Analysis is running"],
@@ -75,7 +82,7 @@ describe("RunProgress", () => {
     ["RUNNING", "APPROVED", "SENT", null, "not been confirmed yet"],
     ["RECONCILING", "APPROVED", "RECONCILING", null, "being checked"],
     ["FAILED", "SUPERSEDED", "FAILED", "stale_proposal", "Stock data changed"],
-    ["FAILED", "SUPERSEDED", "FAILED", "conflict", "other request"],
+    ["FAILED", "SUPERSEDED", "FAILED", "conflict", "Another open request"],
     ["FAILED", "SUPERSEDED", null, "stale_policy", "policy rules changed"],
     ["FAILED", "SUPERSEDED", null, "digest_mismatch", "No ERP request was confirmed"],
   ])("does not claim a request: run %s, proposal %s, attempt %s, outcome %s", (runStatus, status, attempt, outcome, expected) => {

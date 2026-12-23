@@ -32,6 +32,23 @@ describe("headline", () => {
     expect(headline(run({ findings: [transfer()] }), {})).toContain("from IST-002 to IST-001");
   });
 
+  it.each([
+    finding("policy_decision", { decision: "not_eligible", reason_codes: ["quantity_over_limit"] }),
+    finding("policy_decision", { decision: "abstain" }),
+    finding("policy_abstention", { reason: "no_evidence" }),
+    finding("policy_unavailable", {}),
+  ])("does not suggest a transfer that the policy check stopped: $type", (policy) => {
+    expect(headline(run({ findings: [transfer(), policy] }), NAMES)).toBe(
+      "The policy check stopped the move of 26 units of SKU-1042",
+    );
+  });
+
+  it("says that no transfer is suggested when only the rule check answered", () => {
+    const decision = finding("policy_decision", { decision: "not_eligible", reason_codes: ["no_recommendation"] });
+    const evidence = finding("policy_evidence", { citations: [] });
+    expect(headline(run({ findings: [evidence, decision] }), NAMES)).toBe("No transfer is suggested");
+  });
+
   it("does not suggest a transfer that the calculation rejected", () => {
     const rejected = transfer(false);
     rejected.data.suggested_quantity = null;

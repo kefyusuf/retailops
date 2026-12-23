@@ -266,17 +266,18 @@ stays as the historical record. Since then:
    row, gateway allowlist, and approval gate. Stress: deterministic tools
    own the numbers; the model only plans/routes.
 2. **Inventory risk (2 min)** — Workspace: “Inventory risk for SKU-1042 at
-   IST-001” → Runs shows PENDING → COMPLETED with streamed events. The
-   Findings panel shows 2 units in stock, enough for 0.5 days; expand “Stock
+   IST-001” → the run page goes from “Waiting to start” to “Completed”; the
+   event stream is under “Technical details”. The Findings panel shows 2 units in stock, enough for 0.5 days; expand “Stock
    query” to show the stored source. Open Jaeger trace (telemetry profile).
 3. **Sales decline (2 min)** — “Sales decline investigation…” →
-   COMPLETED. The Findings panel shows -50% (28 units against 56) and marks the
+   “Completed”. The Findings panel shows -50% (28 units against 56) and marks the
    interpretation as a hypothesis, never causation.
 4. **Transfer approval (2 min)** — “Transfer SKU-1042 from IST-002 to
-   IST-001” → WAITING_FOR_APPROVAL; switch to manager-ist, Approvals →
-   Approve (digest-bound) → run COMPLETED; show the single OPEN request in
+   IST-001” → “Waiting for approval”, with the stock of both stores before and
+   after the move; switch to manager-ist, Approvals →
+   “Approve transfer” (digest-bound) → run “Completed”; show the single OPEN request in
    the ERP and unchanged source stock (100). Repeat once with Reject to
-   show the terminal REJECTED path with zero writes.
+   show the terminal “Rejected” path with zero writes.
 5. **Failure drill (2 min)** — narrate the timeout→RECONCILING→reconcile
    evidence (M4.2/M5.3) rather than killing components live; optionally
    stop the worker mid-run to show lease recovery.
