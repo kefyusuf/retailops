@@ -107,3 +107,22 @@ test("the UI loads nothing from other hosts", async ({ page, baseURL }) => {
   expect(loaded.join()).toContain("Schibsted Grotesk Variable");
   expect(foreign).toEqual([]);
 });
+
+test("every screen can be opened directly and the API keeps its paths", async ({ page, request }) => {
+  for (const path of ["/", "/workspace", "/runs", "/approvals", "/knowledge", "/evaluations"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: "Sign in" }), path).toBeVisible();
+  }
+  for (const path of ["/runs", "/approvals", "/evaluations"]) {
+    const response = await request.get(path, { headers: { Accept: "*/*" } });
+    expect(response.status(), path).toBe(401);
+    expect(response.headers()["content-type"], path).toContain("json");
+  }
+
+  await page.goto("/runs?run=run_unknown");
+  await page.fill("#user", "manager-ank");
+  await page.fill("#password", PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/runs\?run=run_unknown$/);
+  await expect(page.getByRole("alert")).toBeVisible();
+});

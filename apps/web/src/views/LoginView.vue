@@ -3,6 +3,7 @@ import { ref } from "vue";
 import { useRouter } from "vue-router";
 
 import { ApiError, login } from "../api/client";
+import { takeRequestedPage } from "../router";
 import { useAuthStore } from "../store/auth";
 
 const router = useRouter();
@@ -16,7 +17,7 @@ async function submit() {
   try {
     const session = await login(userId.value, password.value);
     auth.setSession(session.access_token, session.user_id, session.role, session.regions);
-    void router.push({ name: "overview" });
+    void router.push(takeRequestedPage());
   } catch (err) {
     error.value = err instanceof ApiError ? err.detail : "Login failed";
   }
