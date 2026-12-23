@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { finding, NAMES, run, transfer } from "../test/fixtures";
+import { finding, NAMES, proposal, run, transfer } from "../test/fixtures";
 import { formatTime, headline, statusLabel } from "./run";
 
 describe("headline", () => {
@@ -41,6 +41,11 @@ describe("headline", () => {
     expect(headline(run({ findings: [transfer(), policy] }), NAMES)).toBe(
       "The policy check stopped the move of 26 units of SKU-1042",
     );
+  });
+
+  it("keeps the suggestion when the policy search fails only after the proposal", () => {
+    const later = run({ findings: [transfer(), finding("policy_unavailable", {})], proposals: [proposal()] });
+    expect(headline(later, NAMES)).toBe("Move 26 units of SKU-1042 from South to North");
   });
 
   it("says that no transfer is suggested when only the rule check answered", () => {

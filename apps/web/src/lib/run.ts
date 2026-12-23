@@ -75,6 +75,8 @@ export function transferOf(run: RunDetail): Transfer | null {
 
 /** True when the policy check kept a suggested transfer from becoming a proposal. */
 export function stoppedByPolicy(run: RunDetail): boolean {
+  // An approved run checks the policy again; a proposal proves that the first check passed.
+  if (run.proposals.length) return false;
   return run.findings.some(
     ({ type, data }) =>
       type === "policy_abstention" ||

@@ -39,6 +39,8 @@ test("every screen passes the accessibility checks in both themes", async ({ pag
 
   // admin: the demo flows use most of the login allowance of the other users.
   await login(page, "admin");
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Overview");
+  await checkScreen(page, "Overview without a transfer");
   await page.getByRole("link", { name: "Workspace", exact: true }).click();
   await checkScreen(page, "Workspace");
   await page.fill("#request", "Transfer SKU-1042 from IST-002 to IST-001");
@@ -60,6 +62,18 @@ test("every screen passes the accessibility checks in both themes", async ({ pag
   // Leave no open proposal behind for the other flows.
   await page.getByRole("button", { name: /^Reject/ }).first().click();
   await expect(page.getByRole("button", { name: /^Reject/ })).toHaveCount(0);
+  await expect(page.getByRole("status")).toContainText("Transfer rejected");
+  await checkScreen(page, "Approvals after a decision");
+  await page.getByRole("button", { name: "Logout" }).click();
+
+  await login(page, "admin");
+  await page.getByRole("link", { name: "Runs", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Your runs" })).toBeVisible();
+  await checkScreen(page, "Run list");
+  await page.getByRole("row").filter({ hasText: "Rejected" }).first().getByRole("link").click();
+  await expect(page.getByRole("region", { name: "Progress" })).toContainText("Rejected by");
+  await page.getByText("Technical details").click();
+  await checkScreen(page, "Rejected run");
 });
 
 test("the keyboard reaches the content first and the theme is remembered", async ({ page }) => {
