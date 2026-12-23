@@ -39,27 +39,41 @@ test("every screen passes the accessibility checks in both themes", async ({ pag
 
   // admin: the demo flows use most of the login allowance of the other users.
   await login(page, "admin");
-  await page.getByRole("link", { name: "Workspace" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Overview");
+  await checkScreen(page, "Overview without a transfer");
+  await page.getByRole("link", { name: "Workspace", exact: true }).click();
   await checkScreen(page, "Workspace");
   await page.fill("#request", "Transfer SKU-1042 from IST-002 to IST-001");
   await page.getByRole("button", { name: "Create run" }).click();
   await expect(page.getByRole("button", { name: "Cancel run" })).toBeVisible({ timeout: 180_000 });
-  await expect(page.getByText("Transfer request").first()).toBeVisible({ timeout: 180_000 });
+  await expect(page.getByRole("img", { name: /The transfer adds 26/ })).toBeVisible({ timeout: 180_000 });
   await checkScreen(page, "Runs");
   for (const name of ["Overview", "Knowledge", "Evaluations"]) {
-    await page.getByRole("link", { name }).click();
+    await page.getByRole("link", { name, exact: true }).click();
     await page.waitForLoadState("networkidle");
     await checkScreen(page, name);
   }
   await page.getByRole("button", { name: "Logout" }).click();
 
   await login(page, "manager-ist-2");
-  await page.getByRole("link", { name: "Approvals" }).click();
+  await page.getByRole("link", { name: "Approvals", exact: true }).click();
   await expect(page.getByRole("button", { name: /^Reject/ }).first()).toBeVisible();
   await checkScreen(page, "Approvals");
   // Leave no open proposal behind for the other flows.
   await page.getByRole("button", { name: /^Reject/ }).first().click();
   await expect(page.getByRole("button", { name: /^Reject/ })).toHaveCount(0);
+  await expect(page.getByRole("status")).toContainText("Transfer rejected");
+  await checkScreen(page, "Approvals after a decision");
+  await page.getByRole("button", { name: "Logout" }).click();
+
+  await login(page, "admin");
+  await page.getByRole("link", { name: "Runs", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Your runs" })).toBeVisible();
+  await checkScreen(page, "Run list");
+  await page.getByRole("row").filter({ hasText: "Rejected" }).first().getByRole("link").click();
+  await expect(page.getByRole("region", { name: "Progress" })).toContainText("Rejected by");
+  await page.getByText("Technical details").click();
+  await checkScreen(page, "Rejected run");
 });
 
 test("the keyboard reaches the content first and the theme is remembered", async ({ page }) => {

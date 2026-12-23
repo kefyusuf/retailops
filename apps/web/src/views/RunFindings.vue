@@ -1,8 +1,17 @@
 <script setup lang="ts">
 import type { EvidenceRecord, Finding } from "../api/client";
 import { formatDays, formatPercentChange } from "../lib/ratio";
+import { storeName, type StoreNames } from "../lib/run";
 
-const props = defineProps<{ findings: Finding[]; evidence: EvidenceRecord[]; status: string }>();
+const props = withDefaults(
+  defineProps<{
+    findings: Finding[];
+    evidence: EvidenceRecord[];
+    status: string;
+    names?: StoreNames;
+  }>(),
+  { names: () => ({}) },
+);
 
 const TITLES: Record<string, string> = {
   inventory_risk: "Stock coverage",
@@ -22,6 +31,12 @@ const SOURCES: Record<string, string> = {
   compare_store_sales: "Sales comparison",
   calculate_stock_transfer: "Transfer calculation",
   search_company_policies: "Policy search",
+};
+
+const DECISIONS: Record<string, string> = {
+  eligible_for_approval: "The request can go to a regional manager for approval",
+  not_eligible: "The request cannot go to a regional manager",
+  abstain: "The rules gave no answer",
 };
 
 const UNFINISHED = ["PENDING", "RUNNING"];
@@ -52,7 +67,7 @@ function codes(finding: Finding): string {
 }
 
 function summary({ type, data }: Finding): string {
-  const place = `${data.sku} at ${data.store_id}`;
+  const place = `${data.sku} at ${storeName(data.store_id, props.names)}`;
   switch (type) {
     case "inventory_risk": {
       const days = formatDays(data.coverage_days);
@@ -67,9 +82,9 @@ function summary({ type, data }: Finding): string {
       return `${place}: ${change ?? "change could not be calculated"} (${units}).${incomplete}`;
     }
     case "proposal_candidate":
-      return `Move ${data.suggested_quantity} units of ${data.sku} from ${data.source_store_id} to ${data.target_store_id}.`;
+      return `Move ${data.suggested_quantity} units of ${data.sku} from ${storeName(data.source_store_id, props.names)} to ${storeName(data.target_store_id, props.names)}.`;
     case "policy_decision":
-      return `${data.decision} (rules ${data.rule_version})`;
+      return `${DECISIONS[String(data.decision)] ?? data.decision} (${data.rule_version}).`;
     case "policy_abstention":
       return String(data.reason ?? "");
     case "error":
@@ -82,15 +97,15 @@ function summary({ type, data }: Finding): string {
 
 <template>
   <section aria-labelledby="findings-heading">
-    <h3 id="findings-heading">
+    <h2 id="findings-heading">
       Findings
-    </h3>
+    </h2>
     <article
       v-for="finding in findings"
       :key="finding.evidence_id"
       class="finding"
     >
-      <h4>{{ TITLES[finding.type] ?? finding.type }}</h4>
+      <h3>{{ TITLES[finding.type] ?? finding.type }}</h3>
       <p v-if="summary(finding)">
         {{ summary(finding) }}
       </p>
@@ -121,9 +136,6 @@ function summary({ type, data }: Finding): string {
         </p>
         <pre>{{ JSON.stringify({ arguments: source.payload.arguments, result: source.payload.result }, null, 2) }}</pre>
       </details>
-      <p class="mono">
-        Finding: {{ finding.evidence_id }}
-      </p>
     </article>
     <p v-if="!findings.length">
       {{ UNFINISHED.includes(status) ? "Findings appear when the run finishes." : "No findings were recorded for this run." }}

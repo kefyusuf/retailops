@@ -131,9 +131,76 @@ pre {
   max-height: 260px; margin: var(--space-1) 0 0; padding: var(--space-3); border-radius: var(--radius); background: var(--bg);
   font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow: auto; overflow-wrap: anywhere;
 }
+.success { background: var(--ok-bg); color: var(--ok); }
 summary { padding: 6px 0; color: var(--muted); font-size: var(--text-s); cursor: pointer; }
 
 /* Findings */
 .finding { padding: var(--space-4) 0; border-top: 1px solid var(--line); }
+.finding h3 { margin: 0; font-size: 16px; }
 .finding p, .finding details { margin: var(--space-1) 0; }
 .hypothesis { padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--warn-bg); }
+
+/* Results */
+.muted { color: var(--muted); }
+.small { font-size: var(--text-s); }
+.nowrap { white-space: nowrap; }
+.pill { display: inline-block; padding: var(--space-1) 10px; border-radius: 6px; font-size: var(--text-s); font-weight: 600; white-space: nowrap; }
+.pill.ok { background: var(--ok-bg); color: var(--ok); }
+.pill.warn { background: var(--warn-bg); color: var(--warn); }
+.pill.bad { background: var(--bad-bg); color: var(--bad); }
+.pill.neutral { background: var(--bg); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+.result { max-width: 32ch; margin: var(--space-3) 0; }
+.lead { max-width: 75ch; margin: 0 0 var(--space-5); overflow-wrap: anywhere; }
+.columns { display: flex; flex-wrap: wrap; gap: var(--space-5) 28px; align-items: flex-start; }
+.column-main { flex: 999 1 520px; min-width: 0; }
+.column-side { flex: 1 1 280px; min-width: 0; }
+@media (max-width: 600px) {
+  .column-main { flex-basis: 100%; }
+  /* The run page shows the start time. */
+  .wide-only { display: none; }
+}
+.hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 32px; align-items: center; }
+.hero h1 { margin: var(--space-3) 0; }
+.button {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: var(--radius);
+  background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none;
+}
+.row-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-underline-offset: 3px; }
+.note { margin-bottom: var(--space-5); }
+.note h2 { margin-bottom: var(--space-1); }
+.note p { max-width: 75ch; margin: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.actions button { margin: 0; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-4); margin: var(--space-5) 0; }
+.facts dt { color: var(--muted); font-size: var(--text-s); }
+.facts dd { margin: 2px 0 0; font-weight: 600; }
+.technical ul { margin: 0; padding: 0; list-style: none; }
+.technical h2 { margin: var(--space-4) 0 var(--space-2); font-size: 16px; }
+
+/* Stock shelf: a bar per store on one scale, where one mark is one unit. */
+.shelves { display: flex; flex-direction: column; gap: var(--space-5); }
+.shelves p { margin: 0; }
+.shelf-text { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-4); margin-bottom: var(--space-2); }
+.shelf-name { flex: 1 0 100%; }
+.shelf { position: relative; display: flex; align-items: flex-end; height: 47px; border-bottom: 3px solid var(--ink); }
+.units { --colour: var(--stock); flex: none; height: 44px; background-color: var(--colour); }
+.units.low { --colour: var(--warn); }
+.units.moved { --colour: var(--accent); height: 22px; }
+.marks .units {
+  background: linear-gradient(90deg, var(--colour) 68%, transparent 68%);
+  /* The extra fraction hides a sliver of the next mark at the end of the bar. */
+  background-size: calc(100% / var(--count) + 0.01px) 100%;
+}
+.week { position: absolute; top: -4px; bottom: 0; border-left: 2px dashed var(--ink); }
+
+/* Progress */
+.steps { margin: 0 0 var(--space-4); padding: 0; list-style: none; }
+.steps li { position: relative; padding: 0 0 var(--space-5) 30px; }
+.steps li::before {
+  content: ""; position: absolute; left: 0; top: 5px; width: 14px; height: 14px;
+  border: 2px solid var(--control); border-radius: 50%;
+}
+.steps li:not(:last-child)::after { content: ""; position: absolute; left: 6px; top: 23px; bottom: -1px; width: 2px; background: var(--line); }
+.steps li.done::before { border-color: var(--ok); background: var(--ok); }
+.steps li.waiting::before { border: 3px solid var(--warn); }
+.steps li.stopped::before { border-color: var(--bad); background: var(--bad); }

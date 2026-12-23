@@ -12,7 +12,9 @@ function oneDecimal(value: number): string {
 
 export function formatDays(value: unknown): string | null {
   const days = parseRatio(value);
-  return days === null ? null : `${oneDecimal(days)} days`;
+  if (days === null) return null;
+  const text = oneDecimal(days);
+  return `${text} ${text === "1" ? "day" : "days"}`;
 }
 
 export function formatPercentChange(value: unknown): string | null {

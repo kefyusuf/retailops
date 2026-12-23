@@ -29,7 +29,6 @@ describe("RunFindings", () => {
     ]).text();
     expect(text).toContain("0.5 days");
     expect(text).toContain("2 units");
-    expect(text).toContain("ev_inventory_risk");
     expect(text).not.toContain("Hypothesis");
   });
 
