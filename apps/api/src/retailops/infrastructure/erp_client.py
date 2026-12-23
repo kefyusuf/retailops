@@ -115,6 +115,19 @@ class HttpErpClient:
         return dict(response.json())
 
 
+def make_store_directory(base_url: str) -> Callable[[], list[dict[str, Any]]]:
+    """List all ERP stores; callers must limit them to the actor's regions."""
+    client = HttpErpClient(base_url)
+
+    def load() -> list[dict[str, Any]]:
+        try:
+            return client.list_stores()
+        except (ErpError, httpx.HTTPError) as exc:
+            raise RuntimeError("mock ERP unavailable") from exc
+
+    return load
+
+
 def make_store_region_resolver(base_url: str) -> Callable[[str], str | None]:
     """Resolve store_id → region via the mock ERP; None means unknown store.
 

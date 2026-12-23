@@ -19,10 +19,12 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from retailops.application.canonical import digest_payload
+from retailops.application.findings import FINDING_SOURCE_TYPE, project_finding
 from retailops.application.principal import Principal
 from retailops.infrastructure.app_models import (
     ApprovalRow,
     DispatchJobRow,
+    EvidenceRow,
     ProposalRow,
     RunRow,
 )
@@ -319,6 +321,57 @@ def get_proposal_record(session: Session, proposal_id: str) -> ProposalRecord | 
         status=row.status,
         expires_at=row.expires_at,
     )
+
+
+# Fields that tie a stored suggestion to a proposal: suggestion key, payload key.
+_MATCHING_FIELDS = (
+    ("sku", "sku"),
+    ("source_store_id", "source_store_id"),
+    ("target_store_id", "target_store_id"),
+    ("suggested_quantity", "quantity"),
+    ("source_inventory_version", "source_inventory_version"),
+    ("target_inventory_version", "target_inventory_version"),
+)
+
+
+def proposal_stock(
+    session: Session, records: Sequence[ProposalRecord]
+) -> dict[str, dict[str, Any]]:
+    """Stock figures behind each proposal, from the stored transfer suggestion.
+
+    They are context for the decision and not part of the signed payload. The
+    caller must already have checked that the actor may read the proposals.
+    Proposals without stored figures (v0.3.0 and earlier) are left out.
+    """
+    by_run: dict[str, list[dict[str, Any]]] = {}
+    rows = session.scalars(
+        select(EvidenceRow)
+        .where(
+            EvidenceRow.run_id.in_({r.run_id for r in records}),
+            EvidenceRow.source_type == FINDING_SOURCE_TYPE,
+            EvidenceRow.source_id == "proposal_candidate",
+        )
+        .order_by(EvidenceRow.observed_at, EvidenceRow.evidence_id)
+    )
+    for row in rows:
+        by_run.setdefault(row.run_id, []).append(row.payload)
+
+    stock: dict[str, dict[str, Any]] = {}
+    for record in records:
+        payload = record.payload.canonical_dict()
+        for candidate in by_run.get(record.run_id, []):
+            if not (candidate.get("source_stock") and candidate.get("target_stock")):
+                continue
+            if any(candidate.get(c) != payload[p] for c, p in _MATCHING_FIELDS):
+                continue
+            finding = project_finding(candidate)
+            stock[record.proposal_id] = {
+                "source": finding["source_stock"],
+                "target": finding["target_stock"],
+                "sales_until": finding["window_end"],
+            }
+            break
+    return stock
 
 
 def list_pending_proposals(

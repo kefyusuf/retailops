@@ -45,6 +45,8 @@ _FIELDS: dict[str, tuple[str, ...]] = {
         "reason_codes",
         "window_start",
         "window_end",
+        "source_stock",
+        "target_stock",
     ),
     "policy_evidence": ("citations",),
     "policy_decision": (
@@ -60,6 +62,13 @@ _FIELDS: dict[str, tuple[str, ...]] = {
     "error": ("code",),
 }
 _TYPE_ORDER = {name: position for position, name in enumerate(_FIELDS)}
+_STOCK_FIELDS = (
+    "units_now",
+    "sold_in_window",
+    "units_after",
+    "days_now",
+    "days_after",
+)
 _CITATION_FIELDS = (
     "document_id",
     "policy_key",
@@ -89,6 +98,13 @@ def project_finding(payload: dict[str, Any]) -> dict[str, Any]:
             {key: citation[key] for key in _CITATION_FIELDS if key in citation}
             for citation in projected["citations"]
         ]
+    for name in ("source_stock", "target_stock"):
+        if projected.get(name) is not None:
+            projected[name] = {
+                key: projected[name][key]
+                for key in _STOCK_FIELDS
+                if key in projected[name]
+            }
     return {"type": kind, **redact(projected)}
 
 

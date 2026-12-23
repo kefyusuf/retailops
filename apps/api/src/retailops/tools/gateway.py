@@ -22,7 +22,11 @@ from opentelemetry import trace
 from pydantic import BaseModel, ValidationError
 
 from retailops.application.canonical import digest_payload
-from retailops.domain.calculations import calculate_transfer, compare_sales
+from retailops.domain.calculations import (
+    StoreStock,
+    calculate_transfer,
+    compare_sales,
+)
 from retailops.domain.models import InventorySnapshot, Store
 from retailops.infrastructure.erp_client import ErpError, HttpErpClient
 from retailops.tools import contracts as c
@@ -485,6 +489,17 @@ class ToolGateway:
                 units.append(by_date[day])
             return units
 
+        def stock(value: StoreStock | None) -> c.StoreStockResult | None:
+            if value is None:
+                return None
+            return c.StoreStockResult(
+                units_now=value.units_now,
+                sold_in_window=value.sold_in_window,
+                units_after=value.units_after,
+                days_now=None if value.days_now is None else str(value.days_now),
+                days_after=None if value.days_after is None else str(value.days_after),
+            )
+
         recommendation = calculate_transfer(
             source_store=Store(
                 store_id=args.source_store_id,
@@ -512,6 +527,8 @@ class ToolGateway:
             reason_codes=list(recommendation.reason_codes),
             source_inventory_version=int(source_inv["inventory_version"]),
             target_inventory_version=int(target_inv["inventory_version"]),
+            source_stock=stock(recommendation.source_stock),
+            target_stock=stock(recommendation.target_stock),
             window_end=window_end,
             window_start=window_start,
         )

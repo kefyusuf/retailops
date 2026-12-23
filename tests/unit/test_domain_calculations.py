@@ -5,6 +5,7 @@ from fractions import Fraction
 
 import pytest
 from retailops.domain.calculations import (
+    StoreStock,
     calculate_transfer,
     compare_sales,
     compute_coverage,
@@ -105,6 +106,35 @@ def test_transfer_golden_quantity_26() -> None:
     assert result.suggested_quantity == 26
     assert result.source_excess == 72
     assert result.target_shortage == 26
+    assert result.source_stock == StoreStock(
+        units_now=100,
+        sold_in_window=28,
+        units_after=74,
+        days_now=Fraction(25),
+        days_after=Fraction(37, 2),
+    )
+    assert result.target_stock == StoreStock(
+        units_now=2,
+        sold_in_window=28,
+        units_after=28,
+        days_now=Fraction(1, 2),
+        days_after=Fraction(7),
+    )
+
+
+def test_transfer_stock_days_are_undefined_without_sales() -> None:
+    result = calculate_transfer(
+        source_store=_store("IST-002", "IST"),
+        target_store=_store("IST-001", "IST"),
+        source_inventory=_inventory("IST-002", 100),
+        target_inventory=_inventory("IST-001", 2),
+        source_daily_units=[0] * 7,
+        target_daily_units=[4] * 7,
+    )
+    assert result.source_stock is not None
+    assert result.source_stock.units_after == 74
+    assert result.source_stock.days_now is None
+    assert result.source_stock.days_after is None
 
 
 def test_transfer_capped_at_50_and_source_retains_reserve() -> None:

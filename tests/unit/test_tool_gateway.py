@@ -229,6 +229,15 @@ def test_calculate_stock_transfer_golden(gateway: ToolGateway) -> None:
     assert result.ok, result.error_detail
     assert result.data["suggested_quantity"] == 26
     assert result.data["outcome"] == "recommend_transfer"
+    assert result.data["target_stock"] == {
+        "units_now": 2,
+        "sold_in_window": 28,
+        "units_after": 28,
+        "days_now": "1/2",
+        "days_after": "7",
+    }
+    assert result.data["source_stock"]["days_after"] == "37/2"
+    assert "name" not in str(result.data)
 
 
 def test_order_status_success(gateway: ToolGateway) -> None:

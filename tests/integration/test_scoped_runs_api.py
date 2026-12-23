@@ -58,6 +58,10 @@ def api():
             settings,
             session_factory=factory,
             store_region_resolver=store_regions.get,
+            store_directory=lambda: [
+                {"store_id": s.store_id, "region": s.region, "name": s.name}
+                for s in dataset.stores
+            ],
         )
     )
     yield client
@@ -157,3 +161,41 @@ def test_list_runs_scoped_to_actor(api: TestClient) -> None:
     ank = _token(api, "analyst-ank")
     listed_ank = api.get("/runs", headers=_auth(ank))
     assert listed_ank.json()["items"] == []
+
+
+def test_run_responses_include_the_redacted_request_and_outcome(
+    api: TestClient,
+) -> None:
+    headers = _auth(_token(api, "analyst-ist"))
+    created = api.post(
+        "/runs",
+        headers=headers,
+        json={
+            "request_text": "Inventory risk IST-001 key sk-abcdefghijklmnop",
+            "client_idempotency_key": "run-key-text",
+        },
+    ).json()
+    listed = api.get("/runs", headers=headers).json()["items"][0]
+    detail = api.get(f"/runs/{created['run_id']}", headers=headers).json()
+    for body in (created, listed, detail):
+        assert body["request_text"] == "Inventory risk IST-001 key [REDACTED]"
+        assert body["outcome"] is None
+
+
+def test_stores_are_limited_to_the_regions_of_the_caller(api: TestClient) -> None:
+    assert api.get("/stores").status_code == 401
+    analyst = api.get("/stores", headers=_auth(_token(api, "analyst-ist"))).json()
+    assert {"store_id": "IST-001", "name": "North"} in analyst
+    assert {s["store_id"] for s in analyst} == {"IST-001", "IST-002", "IST-003"}
+    admin = api.get("/stores", headers=_auth(_token(api, "admin"))).json()
+    assert "ANK-001" in {s["store_id"] for s in admin}
+
+
+def test_stores_report_an_unavailable_erp(api: TestClient) -> None:
+    def broken():
+        raise RuntimeError("mock ERP unreachable")
+
+    api.app.state.store_directory = broken
+    response = api.get("/stores", headers=_auth(_token(api, "analyst-ist")))
+    assert response.status_code == 503
+    assert response.json()["code"] == "UPSTREAM_UNAVAILABLE"

@@ -19,6 +19,7 @@ JSON UTF-8, UTC ISO 8601 timestamps, opaque IDs, integer monetary minor units. O
 | POST /approvals/{id}/decision | approve/reject with proposal hash; atomic single decision, reject expired/changed/self approval |
 | GET /documents | authorized policy metadata |
 | POST /documents | admin ingestion of bounded fixture files; no remote URLs; 202 |
+| GET /stores | id and name of the stores in the regions of the caller; 503 if the ERP is unavailable |
 | GET /evaluations | read approved report metadata, no live execution through UI |
 
 SSE emits state, safe tool summaries and terminal events, never raw prompts or provider streams. Server enforces access at reconnect and periodically on long streams (every 5 seconds). When the run is `COMPLETED`, `FAILED`, `REJECTED` or `CANCELLED` and all its events are sent, the server sends a `STREAM_END` frame with the final `status` and closes; the frame has no id because it is not a run event. A stream that closes without `STREAM_END` was interrupted or lost access. `Last-Event-ID` takes precedence over `cursor`. Persist cursor and de-duplicate client events. Return 404 for out-of-scope resource lookups. 401 invalid auth, 403 forbidden role when resource existence is safe, 409 state/idempotency conflicts, 422 validation, 429 rate limit. 202 never means completed.
@@ -36,9 +37,17 @@ SSE emits state, safe tool summaries and terminal events, never raw prompts or p
 
 Added after v0.3.0. Each entry of `proposals` in `GET /runs/{id}` has:
 
-- `proposal_id` and `status`.
+- `proposal_id`, `status` and `expires_at`, the deadline of the decision.
 - `decision`: `decision` (`APPROVED` or `REJECTED`), `approver_id` and `decided_at`, or null while there is no decision.
 - `transfer`: `status` of the ERP write (`PENDING`, `SENT`, `RECONCILING`, `VERIFIED` or `FAILED`) and `request_id`, or null when no write was started. `request_id` is null until the request is verified by read-back. A verified request does not move stock.
+
+## Decision context
+
+Added after v0.3.0.
+
+- `GET /runs` and `GET /runs/{id}` return `request_text`, with credentials redacted, and `outcome`.
+- A `proposal_candidate` finding has `source_stock` and `target_stock`. Each has `units_now`, `sold_in_window` (7 days), `units_after`, `days_now` and `days_after`. Days are exact ratios such as `"1/2"`, or null when nothing was sold. Findings of v0.3.0 and earlier do not have these fields.
+- An approval has `stock` with `source`, `target` and `sales_until`, the last day of the sales window. It is null when the figures were not stored. It is context for the decision and not part of the signed payload.
 
 ## Not implemented in v0.3.0
 

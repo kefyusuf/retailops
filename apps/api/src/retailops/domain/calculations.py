@@ -61,17 +61,43 @@ def compare_sales(previous_units: int, current_units: int) -> SalesComparison:
 
 
 @dataclass(frozen=True, slots=True)
+class StoreStock:
+    """Stock of one store before and after a suggested transfer.
+
+    Days are None when nothing was sold in the window.
+    """
+
+    units_now: int
+    sold_in_window: int
+    units_after: int
+    days_now: Fraction | None
+    days_after: Fraction | None
+
+
+@dataclass(frozen=True, slots=True)
 class TransferRecommendation:
     outcome: Literal["recommend_transfer", "no_transfer"]
     suggested_quantity: int | None
     source_excess: int | None
     target_shortage: int | None
     reason_codes: tuple[str, ...]
+    source_stock: StoreStock | None = None
+    target_stock: StoreStock | None = None
 
 
 def _ceil_mean_total(daily_units: Sequence[int]) -> int:
     # ceil(7 * mean) over a complete 7-day window is exactly the window total.
     return sum(daily_units)
+
+
+def _store_stock(units: int, daily_units: Sequence[int], moved: int) -> StoreStock:
+    return StoreStock(
+        units_now=units,
+        sold_in_window=sum(daily_units),
+        units_after=units + moved,
+        days_now=compute_coverage(units, daily_units).coverage_days,
+        days_after=compute_coverage(units + moved, daily_units).coverage_days,
+    )
 
 
 def calculate_transfer(
@@ -112,7 +138,17 @@ def calculate_transfer(
             "no_transfer", None, source_excess, target_shortage, tuple(reasons)
         )
     return TransferRecommendation(
-        "recommend_transfer", quantity, source_excess, target_shortage, ()
+        "recommend_transfer",
+        quantity,
+        source_excess,
+        target_shortage,
+        (),
+        source_stock=_store_stock(
+            source_inventory.available_units, source_daily_units, -quantity
+        ),
+        target_stock=_store_stock(
+            target_inventory.available_units, target_daily_units, quantity
+        ),
     )
 
 
