@@ -14,3 +14,14 @@ def test_postgres_does_not_run_as_pid_1() -> None:
         "services"
     ]
     assert services["postgres"].get("init") is True
+
+
+def test_every_core_service_comes_back_after_a_docker_restart() -> None:
+    # Services behind a profile are optional and started by hand.
+    services = yaml.safe_load((ROOT / "compose.yaml").read_text(encoding="utf-8"))[
+        "services"
+    ]
+    core = {name: s for name, s in services.items() if "profiles" not in s}
+    assert "web" in core
+    for name, service in core.items():
+        assert service.get("restart") == "unless-stopped", name
