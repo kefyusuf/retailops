@@ -320,7 +320,8 @@ so avoid switching users repeatedly during the demo.
 - After access to a run is lost, an open event stream can deliver events for up
   to 5 seconds.
 - On a very busy disk, PostgreSQL can restart during the first start, and
-  `docker compose up` reports an unhealthy service. Run the command again (#93).
+  `docker compose up` reports an unhealthy service. Run the command again.
+  Fixed on `main` after v0.4.0 (#93).
 - Other API contract gaps are listed in `docs/specifications/API-CONTRACT.md`.
 
 ## Limitations (by design — not oversights)

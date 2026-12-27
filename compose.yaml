@@ -7,6 +7,9 @@ name: retailops
 services:
   postgres:
     restart: "unless-stopped"
+    # Without an init, PostgreSQL is PID 1 and inherits health checks that time out.
+    # It takes their exit for a crash and restarts (issue #93).
+    init: true
     image: pgvector/pgvector:1.0.0-pg18-trixie@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-retailops}
