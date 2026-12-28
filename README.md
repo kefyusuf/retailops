@@ -18,7 +18,7 @@ decides on every write.
   <img alt="A run that waits for approval. It suggests moving 26 units of SKU-1042 from the South store to the North store and shows the stock of both stores now and after the move." src="docs/images/transfer-waiting-light.png">
 </picture>
 
-**Status:** **v0.4.0**. This is a demo for one machine. All data is synthetic, the
+**Status:** **v0.4.1**. This is a demo for one machine. All data is synthetic, the
 ERP is a simulated service, and the default model provider is a deterministic fake.
 See [what it does not do](#limits).
 
@@ -141,12 +141,13 @@ Twelve threats, such as prompt injection and approval replay, are
 ## Measured results
 
 Measured for v0.4.0 on 2026-12-23
-([report](evaluations/reports/2026-12-23-v0.4.0/report.md)):
+([report](evaluations/reports/2026-12-23-v0.4.0/report.md)). v0.4.1 has the same
+application code; only its automated tests were run again:
 
 | What | Result |
 |---|---|
 | Quality gates, fake provider | 10 of 10 pass; 3 repeats give identical results |
-| Automated tests | 175 deterministic, 92 with a real PostgreSQL, 96 web unit, 9 in a browser |
+| Automated tests | 177 deterministic, 92 with a real PostgreSQL, 96 web unit, 9 in a browser |
 | Restore from backup | Row counts match |
 | Load smoke, 2 users for 30 s | 159 requests, 0 failures |
 
